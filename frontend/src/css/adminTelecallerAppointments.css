@@ -87,7 +87,7 @@
 
 .admin-tc-table {
     width: 100%;
-    min-width: 1200px;
+    min-width: 950px;
     border-collapse: collapse;
 }
 
@@ -184,5 +184,207 @@
 
     .admin-tc-summary-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+
+/* APPOINTMENT FILTER TOOLBAR */
+
+.admin-tc-filter-toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+.admin-tc-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 0 1 260px;
+    min-width: 200px;
+}
+
+.admin-tc-filter-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.admin-tc-filter-select,
+.admin-tc-filter-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.admin-tc-filter-select {
+    cursor: pointer;
+}
+
+.admin-tc-filter-select:focus,
+.admin-tc-filter-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.admin-tc-period-info {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #4b5563;
+}
+
+.admin-tc-filter-result {
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+@media (max-width: 600px) {
+    .admin-tc-filter-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px;
+        gap: 14px;
+    }
+
+    .admin-tc-filter-field {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .admin-tc-period-info {
+        min-height: auto;
+    }
+}
+
+
+/* NO NEED BUTTON */
+
+.admin-tc-no-need-btn {
+    margin-left: 8px;
+    padding: 10px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.admin-tc-no-need-btn:hover {
+    background: #fee2e2;
+}
+
+.admin-tc-no-need-btn:disabled,
+.admin-tc-restore-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* REMOVED BUSINESS LIST */
+
+.admin-tc-no-need-section {
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.admin-tc-no-need-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.admin-tc-no-need-heading h3 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    color: #111827;
+}
+
+.admin-tc-no-need-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.admin-tc-no-need-heading>span {
+    padding: 8px 14px;
+    background: #f3f4f6;
+    border-radius: 9px;
+    font-weight: 700;
+}
+
+.admin-tc-no-need-table {
+    min-width: 900px;
+}
+
+.admin-tc-restore-btn {
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-tc-restore-btn:hover {
+    background: #bbf7d0;
+}
+
+@media (max-width: 600px) {
+    .admin-tc-no-need-btn {
+        margin-left: 0;
+        margin-top: 8px;
+    }
+
+    .admin-tc-no-need-heading {
+        align-items: flex-start;
+    }
+}
+
+
+/* BUSINESS / CONTACT SEARCH */
+
+.admin-tc-search-field {
+    flex: 1 1 280px;
+    min-width: 240px;
+}
+
+.admin-tc-search-field .admin-tc-filter-input {
+    width: 100%;
+}
+
+.admin-tc-search-field .admin-tc-filter-input::placeholder {
+    color: #9ca3af;
+}
+
+@media (max-width: 600px) {
+    .admin-tc-search-field {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
     }
 }

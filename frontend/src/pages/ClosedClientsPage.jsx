@@ -123,7 +123,7 @@ const ClosedClientsPage = () => {
         setMessage(
           error.response?.data
             ?.message ||
-            "Failed to fetch closed clients"
+          "Failed to fetch closed clients"
         );
       } finally {
         setLoading(false);
@@ -150,8 +150,8 @@ const ClosedClientsPage = () => {
   ) => {
     return Number(
       item.totalReceivedAmount ||
-        item.revenue ||
-        0
+      item.revenue ||
+      0
     );
   };
 
@@ -160,8 +160,8 @@ const ClosedClientsPage = () => {
   ) => {
     return Number(
       item.packageAmount ||
-        item.revenue ||
-        0
+      item.revenue ||
+      0
     );
   };
 
@@ -171,7 +171,7 @@ const ClosedClientsPage = () => {
     const stored =
       Number(
         item.balanceAmount ||
-          0
+        0
       );
 
     if (
@@ -182,7 +182,7 @@ const ClosedClientsPage = () => {
 
     return Math.max(
       getPackageAmount(item) -
-        getReceivedAmount(item),
+      getReceivedAmount(item),
       0
     );
   };
@@ -213,8 +213,8 @@ const ClosedClientsPage = () => {
 
       ...(item.googleServicesOther
         ? [
-            item.googleServicesOther
-          ]
+          item.googleServicesOther
+        ]
         : []),
 
       ...(Array.isArray(
@@ -225,8 +225,8 @@ const ClosedClientsPage = () => {
 
       ...(item.otherServicesOther
         ? [
-            item.otherServicesOther
-          ]
+          item.otherServicesOther
+        ]
         : [])
     ].filter(Boolean);
 
@@ -243,7 +243,7 @@ const ClosedClientsPage = () => {
     const firstAmount =
       Number(
         item.amountReceivedNow ||
-          0
+        0
       );
 
     if (
@@ -261,16 +261,16 @@ const ClosedClientsPage = () => {
           firstAmount ||
           Number(
             item.revenue ||
-              0
+            0
           ),
 
         mode:
           item.paymentDetails ===
-          "Other"
+            "Other"
             ? item.paymentDetailsOther ||
-              "Other"
+            "Other"
             : item.paymentDetails ||
-              "-",
+            "-",
 
         transaction:
           item.transactionIdOrChequeNumber ||
@@ -287,11 +287,10 @@ const ClosedClientsPage = () => {
         (payment, index) => {
           payments.push({
             label:
-              `${index + 2}${
-                index + 2 === 2
-                  ? "nd"
-                  : index + 2 ===
-                    3
+              `${index + 2}${index + 2 === 2
+                ? "nd"
+                : index + 2 ===
+                  3
                   ? "rd"
                   : "th"
               } Payment`,
@@ -303,16 +302,16 @@ const ClosedClientsPage = () => {
             amount:
               Number(
                 payment.amount ||
-                  0
+                0
               ),
 
             mode:
               payment.paymentDetails ===
-              "Other"
+                "Other"
                 ? payment.paymentDetailsOther ||
-                  "Other"
+                "Other"
                 : payment.paymentDetails ||
-                  "-",
+                "-",
 
             transaction:
               payment.transactionIdOrChequeNumber ||
@@ -330,6 +329,14 @@ const ClosedClientsPage = () => {
       return clients.reduce(
         (acc, item) => {
           acc.clients += 1;
+
+          acc.baCreditedExGst += Number(
+            item.baCreditedExGst || 0
+          );
+
+          acc.baProfitSharing += Number(
+            item.baProfitSharing || 0
+          );
 
           acc.packageAmount +=
             getPackageAmount(
@@ -352,7 +359,9 @@ const ClosedClientsPage = () => {
           clients: 0,
           packageAmount: 0,
           received: 0,
-          balance: 0
+          balance: 0,
+          baCreditedExGst: 0,
+          baProfitSharing: 0
         }
       );
     }, [clients]);
@@ -392,7 +401,7 @@ const ClosedClientsPage = () => {
 
     monday.setUTCDate(
       date.getUTCDate() +
-        diff
+      diff
     );
 
     const sunday =
@@ -400,14 +409,14 @@ const ClosedClientsPage = () => {
 
     sunday.setUTCDate(
       monday.getUTCDate() +
-        6
+      6
     );
 
     return `${monday
       .toISOString()
       .slice(0, 10)} to ${sunday
-      .toISOString()
-      .slice(0, 10)}`;
+        .toISOString()
+        .slice(0, 10)}`;
   };
 
   return (
@@ -467,7 +476,7 @@ const ClosedClientsPage = () => {
               key={item.value}
               className={
                 view ===
-                item.value
+                  item.value
                   ? "active"
                   : ""
               }
@@ -485,43 +494,43 @@ const ClosedClientsPage = () => {
         <div className="closed-clients-filter-controls">
           {view ===
             "monthly" && (
-            <div className="closed-clients-date-box">
-              <FiCalendar />
+              <div className="closed-clients-date-box">
+                <FiCalendar />
 
-              <input
-                type="month"
-                value={
-                  selectedMonth
-                }
-                onChange={(e) =>
-                  setSelectedMonth(
-                    e.target.value
-                  )
-                }
-              />
-            </div>
-          )}
+                <input
+                  type="month"
+                  value={
+                    selectedMonth
+                  }
+                  onChange={(e) =>
+                    setSelectedMonth(
+                      e.target.value
+                    )
+                  }
+                />
+              </div>
+            )}
 
           {(view ===
             "daily" ||
             view ===
-              "weekly") && (
-            <div className="closed-clients-date-box">
-              <FiCalendar />
+            "weekly") && (
+              <div className="closed-clients-date-box">
+                <FiCalendar />
 
-              <input
-                type="date"
-                value={
-                  selectedDate
-                }
-                onChange={(e) =>
-                  setSelectedDate(
-                    e.target.value
-                  )
-                }
-              />
-            </div>
-          )}
+                <input
+                  type="date"
+                  value={
+                    selectedDate
+                  }
+                  onChange={(e) =>
+                    setSelectedDate(
+                      e.target.value
+                    )
+                  }
+                />
+              </div>
+            )}
 
           <div className="closed-clients-search">
             <FiSearch />
@@ -541,11 +550,11 @@ const ClosedClientsPage = () => {
 
         {view ===
           "weekly" && (
-          <p className="closed-clients-week-label">
-            Week:{" "}
-            {getWeeklyLabel()}
-          </p>
-        )}
+            <p className="closed-clients-week-label">
+              Week:{" "}
+              {getWeeklyLabel()}
+            </p>
+          )}
       </div>
 
       <div className="closed-clients-summary-grid">
@@ -594,6 +603,24 @@ const ClosedClientsPage = () => {
             )}
           </strong>
         </div>
+
+
+        <div className="closed-client-summary-card">
+          <span>BA Credited Revenue (Ex-GST)</span>
+
+          <strong>
+            {formatCurrency(summary.baCreditedExGst)}
+          </strong>
+        </div>
+
+        <div className="closed-client-summary-card">
+          <span>BA Profit Sharing</span>
+
+          <strong>
+            {formatCurrency(summary.baProfitSharing)}
+          </strong>
+        </div>
+
       </div>
 
       {message && (
@@ -612,7 +639,7 @@ const ClosedClientsPage = () => {
             <p>
               {clients.length}{" "}
               {clients.length ===
-              1
+                1
                 ? "business"
                 : "businesses"}{" "}
               found
@@ -703,16 +730,21 @@ const ClosedClientsPage = () => {
                         </td>
 
                         <td>
+
                           <strong>
-                            {item.businessName ||
-                              "-"}
+                            {item.businessName || "-"}
                           </strong>
 
                           <small>
-                            {item.area ||
-                              item.city ||
-                              ""}
+                            {item.isTelecallerDeal
+                              ? "Telecaller Appointment — 50% BA Credit"
+                              : "My BA Deal — 100% Credit"}
                           </small>
+
+                          <small>
+                            {item.area || item.city || ""}
+                          </small>
+
                         </td>
 
                         <td>
@@ -723,10 +755,9 @@ const ClosedClientsPage = () => {
                         <td>
                           <a
                             className="closed-client-phone"
-                            href={`tel:${
-                              item.mobileNumber ||
+                            href={`tel:${item.mobileNumber ||
                               ""
-                            }`}
+                              }`}
                           >
                             <FiPhone />
                             {item.mobileNumber ||
@@ -766,20 +797,19 @@ const ClosedClientsPage = () => {
 
                         <td>
                           <span
-                            className={`closed-client-status ${
-                              getBalanceAmount(
-                                item
-                              ) >
-                              0
+                            className={`closed-client-status ${getBalanceAmount(
+                              item
+                            ) >
+                                0
                                 ? "pending"
                                 : "paid"
-                            }`}
+                              }`}
                           >
                             {item.paymentStatus ||
                               (getBalanceAmount(
                                 item
                               ) >
-                              0
+                                0
                                 ? "Partially Paid"
                                 : "Paid")}
                           </span>
@@ -795,14 +825,14 @@ const ClosedClientsPage = () => {
                                   previous
                                 ) =>
                                   previous ===
-                                  item._id
+                                    item._id
                                     ? null
                                     : item._id
                               )
                             }
                           >
                             {expandedId ===
-                            item._id
+                              item._id
                               ? "Hide"
                               : "View"}
                           </button>
@@ -811,389 +841,389 @@ const ClosedClientsPage = () => {
 
                       {expandedId ===
                         item._id && (
-                        <tr className="closed-client-expanded-row">
-                          <td
-                            colSpan="10"
-                          >
-                            <div className="closed-client-details-panel">
-                              <section>
-                                <h4>
-                                  Business
-                                  Details
-                                </h4>
+                          <tr className="closed-client-expanded-row">
+                            <td
+                              colSpan="10"
+                            >
+                              <div className="closed-client-details-panel">
+                                <section>
+                                  <h4>
+                                    Business
+                                    Details
+                                  </h4>
 
-                                <div className="closed-client-detail-grid">
-                                  <p>
-                                    <span>
-                                      Business
-                                      Name
-                                    </span>
-                                    <strong>
-                                      {item.businessName ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Owner
-                                      Name
-                                    </span>
-                                    <strong>
-                                      {item.fullName ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Mobile
-                                      Number
-                                    </span>
-                                    <strong>
-                                      {item.mobileNumber ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Email
-                                    </span>
-                                    <strong>
-                                      {item.email ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Business
-                                      Type
-                                    </span>
-                                    <strong>
-                                      {item.typeOfBusiness ===
-                                      "Other"
-                                        ? item.typeOfBusinessOther ||
-                                          "Other"
-                                        : item.typeOfBusiness ||
-                                          "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Closed
-                                      Date
-                                    </span>
-                                    <strong>
-                                      {item.date ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      City
-                                    </span>
-                                    <strong>
-                                      {item.city ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Area
-                                    </span>
-                                    <strong>
-                                      {item.area ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Pincode
-                                    </span>
-                                    <strong>
-                                      {item.pincode ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-                                </div>
-
-                                <div className="closed-client-full-detail">
-                                  <span>
-                                    Address
-                                  </span>
-
-                                  <strong>
-                                    {item.address ||
-                                      "-"}
-                                  </strong>
-                                </div>
-
-                                <div className="closed-client-full-detail">
-                                  <span>
-                                    Google Map
-                                  </span>
-
-                                  {item.googleMapLink ? (
-                                    <a
-                                      href={
-                                        item.googleMapLink
-                                      }
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      <FiMapPin />
-                                      Open
-                                      Location
-                                    </a>
-                                  ) : (
-                                    <strong>
-                                      -
-                                    </strong>
-                                  )}
-                                </div>
-                              </section>
-
-                              <section>
-                                <h4>
-                                  Payment
-                                  Details
-                                </h4>
-
-                                <div className="closed-client-detail-grid">
-                                  <p>
-                                    <span>
-                                      Package
-                                      Amount
-                                    </span>
-
-                                    <strong>
-                                      {formatCurrency(
-                                        getPackageAmount(
-                                          item
-                                        )
-                                      )}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Total
-                                      Received
-                                    </span>
-
-                                    <strong>
-                                      {formatCurrency(
-                                        getReceivedAmount(
-                                          item
-                                        )
-                                      )}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Balance
-                                    </span>
-
-                                    <strong>
-                                      {formatCurrency(
-                                        getBalanceAmount(
-                                          item
-                                        )
-                                      )}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Ex GST
-                                    </span>
-
-                                    <strong>
-                                      {formatCurrency(
-                                        item.exGst
-                                      )}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Profit
-                                      Sharing
-                                    </span>
-
-                                    <strong>
-                                      {formatCurrency(
-                                        item.profitSharing
-                                      )}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Payment
-                                      Status
-                                    </span>
-
-                                    <strong>
-                                      {item.paymentStatus ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      Payment
-                                      Type
-                                    </span>
-
-                                    <strong>
-                                      {item.paymentType ===
-                                      "partial"
-                                        ? "Partial"
-                                        : item.paymentType ===
-                                          "additional"
-                                        ? "Additional"
-                                        : "Complete"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      GST Number
-                                    </span>
-
-                                    <strong>
-                                      {item.gstNumber ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>
-                                      GST Invoice
-                                      Name
-                                    </span>
-
-                                    <strong>
-                                      {item.gstInvoiceName ||
-                                        "-"}
-                                    </strong>
-                                  </p>
-                                </div>
-                              </section>
-
-                              <section>
-                                <h4>
-                                  Services
-                                </h4>
-
-                                <div className="closed-client-full-detail">
-                                  <span>
-                                    Service
-                                    Category
-                                  </span>
-
-                                  <strong>
-                                    {item.serviceCategory ===
-                                    "googleServices"
-                                      ? "Google Services"
-                                      : item.serviceCategory ===
-                                        "otherServices"
-                                      ? "Other Services"
-                                      : "-"}
-                                  </strong>
-                                </div>
-
-                                <div className="closed-client-full-detail">
-                                  <span>
-                                    Selected
-                                    Services
-                                  </span>
-
-                                  <strong>
-                                    {formatServices(
-                                      item
-                                    )}
-                                  </strong>
-                                </div>
-                              </section>
-
-                              <section>
-                                <h4>
-                                  Payment
-                                  Transactions
-                                </h4>
-
-                                <div className="closed-client-payment-list">
-                                  {getPaymentTransactions(
-                                    item
-                                  ).length ===
-                                  0 ? (
+                                  <div className="closed-client-detail-grid">
                                     <p>
-                                      No payment
-                                      transactions
-                                      found.
+                                      <span>
+                                        Business
+                                        Name
+                                      </span>
+                                      <strong>
+                                        {item.businessName ||
+                                          "-"}
+                                      </strong>
                                     </p>
-                                  ) : (
-                                    getPaymentTransactions(
+
+                                    <p>
+                                      <span>
+                                        Owner
+                                        Name
+                                      </span>
+                                      <strong>
+                                        {item.fullName ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Mobile
+                                        Number
+                                      </span>
+                                      <strong>
+                                        {item.mobileNumber ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Email
+                                      </span>
+                                      <strong>
+                                        {item.email ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Business
+                                        Type
+                                      </span>
+                                      <strong>
+                                        {item.typeOfBusiness ===
+                                          "Other"
+                                          ? item.typeOfBusinessOther ||
+                                          "Other"
+                                          : item.typeOfBusiness ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Closed
+                                        Date
+                                      </span>
+                                      <strong>
+                                        {item.date ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        City
+                                      </span>
+                                      <strong>
+                                        {item.city ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Area
+                                      </span>
+                                      <strong>
+                                        {item.area ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Pincode
+                                      </span>
+                                      <strong>
+                                        {item.pincode ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+                                  </div>
+
+                                  <div className="closed-client-full-detail">
+                                    <span>
+                                      Address
+                                    </span>
+
+                                    <strong>
+                                      {item.address ||
+                                        "-"}
+                                    </strong>
+                                  </div>
+
+                                  <div className="closed-client-full-detail">
+                                    <span>
+                                      Google Map
+                                    </span>
+
+                                    {item.googleMapLink ? (
+                                      <a
+                                        href={
+                                          item.googleMapLink
+                                        }
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        <FiMapPin />
+                                        Open
+                                        Location
+                                      </a>
+                                    ) : (
+                                      <strong>
+                                        -
+                                      </strong>
+                                    )}
+                                  </div>
+                                </section>
+
+                                <section>
+                                  <h4>
+                                    Payment
+                                    Details
+                                  </h4>
+
+                                  <div className="closed-client-detail-grid">
+                                    <p>
+                                      <span>
+                                        Package
+                                        Amount
+                                      </span>
+
+                                      <strong>
+                                        {formatCurrency(
+                                          getPackageAmount(
+                                            item
+                                          )
+                                        )}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Total
+                                        Received
+                                      </span>
+
+                                      <strong>
+                                        {formatCurrency(
+                                          getReceivedAmount(
+                                            item
+                                          )
+                                        )}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Balance
+                                      </span>
+
+                                      <strong>
+                                        {formatCurrency(
+                                          getBalanceAmount(
+                                            item
+                                          )
+                                        )}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Ex GST
+                                      </span>
+
+                                      <strong>
+                                        {formatCurrency(
+                                          item.exGst
+                                        )}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Profit
+                                        Sharing
+                                      </span>
+
+                                      <strong>
+                                        {formatCurrency(
+                                          item.profitSharing
+                                        )}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Payment
+                                        Status
+                                      </span>
+
+                                      <strong>
+                                        {item.paymentStatus ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        Payment
+                                        Type
+                                      </span>
+
+                                      <strong>
+                                        {item.paymentType ===
+                                          "partial"
+                                          ? "Partial"
+                                          : item.paymentType ===
+                                            "additional"
+                                            ? "Additional"
+                                            : "Complete"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        GST Number
+                                      </span>
+
+                                      <strong>
+                                        {item.gstNumber ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>
+                                        GST Invoice
+                                        Name
+                                      </span>
+
+                                      <strong>
+                                        {item.gstInvoiceName ||
+                                          "-"}
+                                      </strong>
+                                    </p>
+                                  </div>
+                                </section>
+
+                                <section>
+                                  <h4>
+                                    Services
+                                  </h4>
+
+                                  <div className="closed-client-full-detail">
+                                    <span>
+                                      Service
+                                      Category
+                                    </span>
+
+                                    <strong>
+                                      {item.serviceCategory ===
+                                        "googleServices"
+                                        ? "Google Services"
+                                        : item.serviceCategory ===
+                                          "otherServices"
+                                          ? "Other Services"
+                                          : "-"}
+                                    </strong>
+                                  </div>
+
+                                  <div className="closed-client-full-detail">
+                                    <span>
+                                      Selected
+                                      Services
+                                    </span>
+
+                                    <strong>
+                                      {formatServices(
+                                        item
+                                      )}
+                                    </strong>
+                                  </div>
+                                </section>
+
+                                <section>
+                                  <h4>
+                                    Payment
+                                    Transactions
+                                  </h4>
+
+                                  <div className="closed-client-payment-list">
+                                    {getPaymentTransactions(
                                       item
-                                    ).map(
-                                      (
-                                        payment,
-                                        index
-                                      ) => (
-                                        <div
-                                          key={`${item._id}-${index}`}
-                                          className="closed-client-payment-item"
-                                        >
-                                          <strong>
-                                            {
-                                              payment.label
-                                            }
-                                          </strong>
+                                    ).length ===
+                                      0 ? (
+                                      <p>
+                                        No payment
+                                        transactions
+                                        found.
+                                      </p>
+                                    ) : (
+                                      getPaymentTransactions(
+                                        item
+                                      ).map(
+                                        (
+                                          payment,
+                                          index
+                                        ) => (
+                                          <div
+                                            key={`${item._id}-${index}`}
+                                            className="closed-client-payment-item"
+                                          >
+                                            <strong>
+                                              {
+                                                payment.label
+                                              }
+                                            </strong>
 
-                                          <span>
-                                            Date:{" "}
-                                            {payment.date ||
-                                              "-"}
-                                          </span>
+                                            <span>
+                                              Date:{" "}
+                                              {payment.date ||
+                                                "-"}
+                                            </span>
 
-                                          <span>
-                                            Amount:{" "}
-                                            {formatCurrency(
-                                              payment.amount
-                                            )}
-                                          </span>
+                                            <span>
+                                              Amount:{" "}
+                                              {formatCurrency(
+                                                payment.amount
+                                              )}
+                                            </span>
 
-                                          <span>
-                                            Mode:{" "}
-                                            {payment.mode ||
-                                              "-"}
-                                          </span>
+                                            <span>
+                                              Mode:{" "}
+                                              {payment.mode ||
+                                                "-"}
+                                            </span>
 
-                                          <span>
-                                            Transaction:
-                                            {" "}
-                                            {payment.transaction ||
-                                              "-"}
-                                          </span>
-                                        </div>
+                                            <span>
+                                              Transaction:
+                                              {" "}
+                                              {payment.transaction ||
+                                                "-"}
+                                            </span>
+                                          </div>
+                                        )
                                       )
-                                    )
-                                  )}
-                                </div>
-                              </section>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
+                                    )}
+                                  </div>
+                                </section>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
                     </Fragment>
                   )
                 )}

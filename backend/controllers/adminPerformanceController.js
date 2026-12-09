@@ -2,10 +2,8 @@ import EmployeeDetail from "../models/EmployeeDetail.js";
 import TmcLog from "../models/TmcLog.js";
 import PresentationDetail from "../models/PresentationDetail.js";
 import FormDetail from "../models/FormDetail.js";
-import {
-  getRevenueByPaymentDate,
-  getRevenueBreakupByPaymentDate
-} from "../utils/revenueByPaymentDate.js";
+import { getRevenueByPaymentDate, getRevenueBreakupByPaymentDate } from "../utils/revenueByPaymentDate.js";
+import { buildAppointmentVisitFilter } from "../utils/appointmentVisitFilter.js";
 import Attendance from "../models/Attendance.js";
 import GoalDetail from "../models/GoalDetail.js";
 
@@ -52,19 +50,19 @@ const getDateRange = (type, date) => {
     endDate = new Date(d);
     endDate.setHours(23, 59, 59, 999);
   } else if (type === "weekly") {
-  const temp = new Date(`${date}T12:00:00`);
+    const temp = new Date(`${date}T12:00:00`);
 
-  const day = temp.getDay(); // Sunday = 0, Monday = 1
-  const mondayOffset = day === 0 ? -6 : 1 - day;
+    const day = temp.getDay(); // Sunday = 0, Monday = 1
+    const mondayOffset = day === 0 ? -6 : 1 - day;
 
-  startDate = new Date(temp);
-  startDate.setDate(temp.getDate() + mondayOffset);
-  startDate.setHours(0, 0, 0, 0);
+    startDate = new Date(temp);
+    startDate.setDate(temp.getDate() + mondayOffset);
+    startDate.setHours(0, 0, 0, 0);
 
-  endDate = new Date(startDate);
-  endDate.setDate(startDate.getDate() + 6);
-  endDate.setHours(23, 59, 59, 999);
-} else if (type === "monthly") {
+    endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + 6);
+    endDate.setHours(23, 59, 59, 999);
+  } else if (type === "monthly") {
     startDate = new Date(d.getFullYear(), d.getMonth(), 1);
     startDate.setHours(0, 0, 0, 0);
 
@@ -120,7 +118,7 @@ const sumCrmDailyResults = (
           totals[key] +=
             Number(
               document?.results?.[
-                key
+              key
               ] || 0
             );
         }
@@ -203,135 +201,135 @@ export const getAdminPerformance = async (req, res) => {
           const tmcLogs = await TmcLog.find(tmcFilter);
 
           const calls = tmcLogs.reduce(
-  (sum, item) =>
-    sum +
-    (
-      Array.isArray(item.calls)
-        ? item.calls.filter(
-            (call) => call.status
-          ).length
-        : 0
-    ),
-  0
-);
+            (sum, item) =>
+              sum +
+              (
+                Array.isArray(item.calls)
+                  ? item.calls.filter(
+                    (call) => call.status
+                  ).length
+                  : 0
+              ),
+            0
+          );
 
- const callDetails = {
-  AP: 0,
-  CBA: 0,
-  CBP: 0,
-  CCB: 0,
-  NI: 0,
-  CC: 0,
-  NC: 0,
-  NA: 0,
-  P: 0,
-  CTS_CLIENT: 0
-};
+          const callDetails = {
+            AP: 0,
+            CBA: 0,
+            CBP: 0,
+            CCB: 0,
+            NI: 0,
+            CC: 0,
+            NC: 0,
+            NA: 0,
+            P: 0,
+            CTS_CLIENT: 0
+          };
 
-const callRecords = [];
+          const callRecords = [];
 
-const tmcPresentationDetails = [];
+          const tmcPresentationDetails = [];
 
-tmcLogs.forEach((log) => {
-  if (Array.isArray(log.calls)) {
-    log.calls.forEach((call) => {
-      if (
-        call.status &&
-        Object.prototype.hasOwnProperty.call(
-          callDetails,
-          call.status
-        )
-      ) {
-        callDetails[call.status] += 1;
-      }
+          tmcLogs.forEach((log) => {
+            if (Array.isArray(log.calls)) {
+              log.calls.forEach((call) => {
+                if (
+                  call.status &&
+                  Object.prototype.hasOwnProperty.call(
+                    callDetails,
+                    call.status
+                  )
+                ) {
+                  callDetails[call.status] += 1;
+                }
 
-      callRecords.push({
-        _id:
-          `${log._id}-call-${call.callNumber}`,
+                callRecords.push({
+                  _id:
+                    `${log._id}-call-${call.callNumber}`,
 
-        logId: log._id,
+                  logId: log._id,
 
-        baName:
-          employee.name || "-",
+                  baName:
+                    employee.name || "-",
 
-        date:
-          log.date || "",
+                  date:
+                    log.date || "",
 
-        callNumber:
-          call.callNumber,
+                  callNumber:
+                    call.callNumber,
 
-        businessName:
-          call.businessName || "",
+                  businessName:
+                    call.businessName || "",
 
-        status:
-          call.status || "",
+                  status:
+                    call.status || "",
 
-        respondedAt:
-          call.respondedAt || null,
+                  respondedAt:
+                    call.respondedAt || null,
 
-        notes:
-          call.notes || ""
-      });
-    });
-  }
+                  notes:
+                    call.notes || ""
+                });
+              });
+            }
 
-  if (
-    Array.isArray(
-      log.presentations
-    )
-  ) {
-    log.presentations.forEach(
-      (presentation) => {
-        tmcPresentationDetails.push({
-          _id:
-            `${log._id}-presentation-${presentation.presentationNumber}`,
+            if (
+              Array.isArray(
+                log.presentations
+              )
+            ) {
+              log.presentations.forEach(
+                (presentation) => {
+                  tmcPresentationDetails.push({
+                    _id:
+                      `${log._id}-presentation-${presentation.presentationNumber}`,
 
-          logId: log._id,
+                    logId: log._id,
 
-          baName:
-            employee.name || "-",
+                    baName:
+                      employee.name || "-",
 
-          date:
-            log.date || "",
+                    date:
+                      log.date || "",
 
-          presentationNumber:
-            presentation.presentationNumber,
+                    presentationNumber:
+                      presentation.presentationNumber,
 
-          businessName:
-            presentation.businessName || "",
+                    businessName:
+                      presentation.businessName || "",
 
-          status:
-            presentation.status || "",
+                    status:
+                      presentation.status || "",
 
-          respondedAt:
-            presentation.respondedAt ||
-            null,
+                    respondedAt:
+                      presentation.respondedAt ||
+                      null,
 
-          notes:
-            presentation.notes || ""
-        });
-      }
-    );
-  }
-});
+                    notes:
+                      presentation.notes || ""
+                  });
+                }
+              );
+            }
+          });
 
           const presentationDetails =
-  await PresentationDetail.find(
-    presentationFilter
-  );
+            await PresentationDetail.find(
+              presentationFilter
+            );
 
-const presentations =
-  presentationDetails.length;
+          const presentations =
+            presentationDetails.length;
 
           const addBaName = (items) =>
-  items.map((item) => {
-    const obj = item.toObject ? item.toObject() : item;
+            items.map((item) => {
+              const obj = item.toObject ? item.toObject() : item;
 
-    return {
-      ...obj,
-      baName: employee.name
-    };
-  });
+              return {
+                ...obj,
+                baName: employee.name
+              };
+            });
 
           const appointmentFixing = presentationDetails.filter(
             (item) => item.isAppointment === true
@@ -339,172 +337,172 @@ const presentations =
 
           let appointmentVisiting = 0;
 
-const baVisitFilter = {
-  $or: [
-    {
-      userId:
-        employee.userId
-    },
-    {
-      visitedByBaId:
-        employee.userId
-    }
-  ],
+          const baVisitFilter = {
+            $or: [
+              {
+                userId:
+                  employee.userId
+              },
+              {
+                visitedByBaId:
+                  employee.userId
+              }
+            ],
 
-  isVisitedAppointment:
-    true
-};
+            isVisitedAppointment:
+              true
+          };
 
-if (type === "daily") {
+          if (type === "daily") {
 
-  appointmentVisiting =
-    await PresentationDetail.countDocuments({
-      ...baVisitFilter,
+            appointmentVisiting =
+              await PresentationDetail.countDocuments({
+                ...baVisitFilter,
 
-      visitedDate:
-        selectedDateString
-    });
+                visitedDate:
+                  selectedDateString
+              });
 
-} else if (type === "weekly") {
+          } else if (type === "weekly") {
 
-  appointmentVisiting =
-    await PresentationDetail.countDocuments({
-      ...baVisitFilter,
+            appointmentVisiting =
+              await PresentationDetail.countDocuments({
+                ...baVisitFilter,
 
-      visitedDate: {
-        $gte:
-          weekStartString,
+                visitedDate: {
+                  $gte:
+                    weekStartString,
 
-        $lte:
-          weekEndString
-      }
-    });
+                  $lte:
+                    weekEndString
+                }
+              });
 
-} else if (type === "monthly") {
+          } else if (type === "monthly") {
 
-  appointmentVisiting =
-    await PresentationDetail.countDocuments({
-      ...baVisitFilter,
+            appointmentVisiting =
+              await PresentationDetail.countDocuments({
+                ...baVisitFilter,
 
-      visitedDate: {
-        $regex:
-          `^${monthString}`
-      }
-    });
+                visitedDate: {
+                  $regex:
+                    `^${monthString}`
+                }
+              });
 
-} else if (type === "yearly") {
+          } else if (type === "yearly") {
 
-  const yearString =
-    String(
-      selectedDate.getFullYear()
-    );
+            const yearString =
+              String(
+                selectedDate.getFullYear()
+              );
 
-  appointmentVisiting =
-    await PresentationDetail.countDocuments({
-      ...baVisitFilter,
+            appointmentVisiting =
+              await PresentationDetail.countDocuments({
+                ...baVisitFilter,
 
-      visitedDate: {
-        $regex:
-          `^${yearString}`
-      }
-    });
-}
+                visitedDate: {
+                  $regex:
+                    `^${yearString}`
+                }
+              });
+          }
 
           const formsData = await FormDetail.find(formFilter);
 
           const forms = formsData.length;
 
           const revenueBreakup =
-  await getRevenueBreakupByPaymentDate({
+            await getRevenueBreakupByPaymentDate({
 
-    userId:
-      employee.userId,
+              userId:
+                employee.userId,
 
-    exactDate:
-      type === "daily"
-        ? selectedDateString
-        : "",
+              exactDate:
+                type === "daily"
+                  ? selectedDateString
+                  : "",
 
-    startDate:
-      type === "weekly"
-        ? weekStartString
-        : "",
+              startDate:
+                type === "weekly"
+                  ? weekStartString
+                  : "",
 
-    endDate:
-      type === "weekly"
-        ? weekEndString
-        : "",
+              endDate:
+                type === "weekly"
+                  ? weekEndString
+                  : "",
 
-    monthPrefix:
-      type === "monthly"
-        ? monthString
-        : "",
+              monthPrefix:
+                type === "monthly"
+                  ? monthString
+                  : "",
 
-    yearPrefix:
-      type === "yearly"
-        ? String(
-            selectedDate.getFullYear()
-          )
-        : "",
+              yearPrefix:
+                type === "yearly"
+                  ? String(
+                    selectedDate.getFullYear()
+                  )
+                  : "",
 
-    creditRole:
-      "ba",
+              creditRole:
+                "ba",
 
-    useRevenueCredit:
-      true
+              useRevenueCredit:
+                true
 
-  });
+            });
 
-const revenue = revenueBreakup.exGst;
-const profitSharing = revenueBreakup.profitSharing;
+          const revenue = revenueBreakup.exGst;
+          const profitSharing = revenueBreakup.profitSharing;
 
           let goalDoc = null;
 
-if (type === "daily") {
-  goalDoc = await GoalDetail.findOne({
-    userId: employee.userId,
-    date: selectedDateString,
-    goalType: "daily"
-  });
+          if (type === "daily") {
+            goalDoc = await GoalDetail.findOne({
+              userId: employee.userId,
+              date: selectedDateString,
+              goalType: "daily"
+            });
 
-  if (!goalDoc) {
-    goalDoc = await GoalDetail.findOne({
-      userId: employee.userId,
-      date: selectedDateString,
-      goalType: { $exists: false }
-    });
-  }
-} else if (type === "weekly") {
-  goalDoc = await GoalDetail.findOne({
-    userId: employee.userId,
-    date: weekStartString,
-    goalType: "weekly"
-  });
+            if (!goalDoc) {
+              goalDoc = await GoalDetail.findOne({
+                userId: employee.userId,
+                date: selectedDateString,
+                goalType: { $exists: false }
+              });
+            }
+          } else if (type === "weekly") {
+            goalDoc = await GoalDetail.findOne({
+              userId: employee.userId,
+              date: weekStartString,
+              goalType: "weekly"
+            });
 
-  if (!goalDoc) {
-    goalDoc = await GoalDetail.findOne({
-      userId: employee.userId,
-      date: { $gte: weekStartString, $lte: weekEndString },
-      goalType: { $exists: false }
-    }).sort({ date: -1 });
-  }
-} else if (type === "monthly") {
-  goalDoc = await GoalDetail.findOne({
-    userId: employee.userId,
-    date: `${monthString}-01`,
-    goalType: "monthly"
-  });
+            if (!goalDoc) {
+              goalDoc = await GoalDetail.findOne({
+                userId: employee.userId,
+                date: { $gte: weekStartString, $lte: weekEndString },
+                goalType: { $exists: false }
+              }).sort({ date: -1 });
+            }
+          } else if (type === "monthly") {
+            goalDoc = await GoalDetail.findOne({
+              userId: employee.userId,
+              date: `${monthString}-01`,
+              goalType: "monthly"
+            });
 
-  if (!goalDoc) {
-    goalDoc = await GoalDetail.findOne({
-      userId: employee.userId,
-      date: { $regex: `^${monthString}` },
-      goalType: { $exists: false }
-    }).sort({ date: -1 });
-  }
-} else if (type === "yearly") {
-  goalDoc = null;
-}
+            if (!goalDoc) {
+              goalDoc = await GoalDetail.findOne({
+                userId: employee.userId,
+                date: { $regex: `^${monthString}` },
+                goalType: { $exists: false }
+              }).sort({ date: -1 });
+            }
+          } else if (type === "yearly") {
+            goalDoc = null;
+          }
 
           let goals = {
             calls: 0,
@@ -516,14 +514,14 @@ if (type === "daily") {
           };
 
           if (type === "daily") {
-  goals = {
-    calls: Number(goalDoc?.dailyCallsGoal || 0),
-    presentations: Number(goalDoc?.dailyPresentationsGoal || 0),
-    appointmentFixing: Number(goalDoc?.appointmentFixingGoal || 0),
-    appointmentVisiting: Number(goalDoc?.appointmentVisitingGoal || 0),
-    forms: Number(goalDoc?.formsGoal || 0),
-    revenue: Number(goalDoc?.revenueGoal || 0)
-  };
+            goals = {
+              calls: Number(goalDoc?.dailyCallsGoal || 0),
+              presentations: Number(goalDoc?.dailyPresentationsGoal || 0),
+              appointmentFixing: Number(goalDoc?.appointmentFixingGoal || 0),
+              appointmentVisiting: Number(goalDoc?.appointmentVisitingGoal || 0),
+              forms: Number(goalDoc?.formsGoal || 0),
+              revenue: Number(goalDoc?.revenueGoal || 0)
+            };
           } else if (type === "weekly") {
             goals = {
               calls: Number(goalDoc?.weeklyCallsGoal || 0),
@@ -562,91 +560,91 @@ if (type === "daily") {
           }
 
           const appointmentVisitingDetailsData =
-  await PresentationDetail.find({
+            await PresentationDetail.find({
 
-    $or: [
-      {
-        userId:
-          employee.userId
-      },
-      {
-        visitedByBaId:
-          employee.userId
-      }
-    ],
+              $or: [
+                {
+                  userId:
+                    employee.userId
+                },
+                {
+                  visitedByBaId:
+                    employee.userId
+                }
+              ],
 
-    isVisitedAppointment:
-      true,
+              isVisitedAppointment:
+                true,
 
-    ...(type === "daily"
-      ? {
-          visitedDate:
-            selectedDateString
-        }
+              ...(type === "daily"
+                ? {
+                  visitedDate:
+                    selectedDateString
+                }
 
-      : type === "weekly"
-      ? {
-          visitedDate: {
-            $gte:
-              weekStartString,
+                : type === "weekly"
+                  ? {
+                    visitedDate: {
+                      $gte:
+                        weekStartString,
 
-            $lte:
-              weekEndString
-          }
-        }
+                      $lte:
+                        weekEndString
+                    }
+                  }
 
-      : type === "monthly"
-      ? {
-          visitedDate: {
-            $regex:
-              `^${monthString}`
-          }
-        }
+                  : type === "monthly"
+                    ? {
+                      visitedDate: {
+                        $regex:
+                          `^${monthString}`
+                      }
+                    }
 
-      : type === "yearly"
-      ? {
-          visitedDate: {
-            $regex:
-              `^${selectedDate.getFullYear()}`
-          }
-        }
+                    : type === "yearly"
+                      ? {
+                        visitedDate: {
+                          $regex:
+                            `^${selectedDate.getFullYear()}`
+                        }
+                      }
 
-      : {})
-  });
+                      : {})
+            });
 
-const results = {
-  calls,
-  presentations,
-  appointmentFixing,
-  appointmentVisiting,
-  forms,
-  revenue,
-  profitSharing,
+          const results = {
+            calls,
+            presentations,
+            appointmentFixing,
+            appointmentVisiting,
+            forms,
+            revenue,
+            profitSharing,
 
-  callDetails,
+            callDetails,
 
-  callRecords,
+            callRecords,
 
-  tmcPresentationDetails,
+            tmcPresentationDetails,
 
-  presentationDetails: addBaName(presentationDetails),
+            presentationDetails: addBaName(presentationDetails),
 
-  appointmentFixingDetails: addBaName(
-    presentationDetails.filter((item) => item.isAppointment === true)
-  ),
+            appointmentFixingDetails: addBaName(
+              presentationDetails.filter((item) => item.isAppointment === true)
+            ),
 
-  appointmentVisitingDetails: addBaName(appointmentVisitingDetailsData),
+            appointmentVisitingDetails: addBaName(appointmentVisitingDetailsData),
 
-  formsDetails: addBaName(formsData),
+            formsDetails: addBaName(formsData),
 
-revenueDetails: addBaName(
-  revenueBreakup.details.map((item) => ({
-    ...item,
-    totalRevenue: item.revenue,
-    revenue: item.exGst
-  }))
-)
-};
+            revenueDetails: addBaName(
+              revenueBreakup.details.map((item) => ({
+                ...item,
+                totalRevenue: item.revenue,
+                revenue: item.exGst
+              }))
+            )
+          };
 
           metrics = {
             goals,
@@ -665,1276 +663,1349 @@ revenueDetails: addBaName(
         }
 
         // =========================
-// 📞 TELECALLER
-// =========================
-else if (role === "telecaller") {
-
-  // -----------------------------------------
-  // DATE FILTERS
-  // -----------------------------------------
-
-  let tmcFilter = {
-    userId: employee.userId
-  };
-
-  let presentationFilter = {
-    userId: employee.userId
-  };
-
-  let formFilter = {
-    fixedByTelecallerId: employee.userId,
-    dealSource: "telecaller"
-  };
-
-
-  if (type === "daily") {
-
-    tmcFilter.date =
-      selectedDateString;
-
-    presentationFilter.date =
-      selectedDateString;
-
-    formFilter.date =
-      selectedDateString;
-
-  }
-
-  else if (type === "weekly") {
-
-    tmcFilter.date = {
-      $gte: weekStartString,
-      $lte: weekEndString
-    };
-
-    presentationFilter.date = {
-      $gte: weekStartString,
-      $lte: weekEndString
-    };
-
-    formFilter.date = {
-      $gte: weekStartString,
-      $lte: weekEndString
-    };
-
-  }
-
-  else if (type === "monthly") {
-
-    tmcFilter.date = {
-      $regex: `^${monthString}`
-    };
-
-    presentationFilter.date = {
-      $regex: `^${monthString}`
-    };
-
-    formFilter.date = {
-      $regex: `^${monthString}`
-    };
-
-  }
-
-  else if (type === "yearly") {
-
-    const yearString =
-      String(
-        selectedDate.getFullYear()
-      );
-
-    tmcFilter.date = {
-      $regex: `^${yearString}`
-    };
-
-    presentationFilter.date = {
-      $regex: `^${yearString}`
-    };
-
-    formFilter.date = {
-      $regex: `^${yearString}`
-    };
-
-  }
-
-
-  // -----------------------------------------
-  // TMC
-  // -----------------------------------------
-
-  const tmcLogs =
-    await TmcLog.find(
-      tmcFilter
-    );
-
-
-  const calls =
-    tmcLogs.reduce(
-      (sum, item) =>
-        sum +
-        (
-          Array.isArray(
-            item.calls
-          )
-            ? item.calls.filter(
-                (call) =>
-                  call.status
-              ).length
-            : 0
-        ),
-      0
-    );
-
-  // -----------------------------------------
-  // CALL DETAILS
-  // -----------------------------------------
-
-  const callDetails = {
-    AP: 0,
-    CBA: 0,
-    CBP: 0,
-    CCB: 0,
-    NI: 0,
-    CC: 0,
-    NC: 0,
-    NA: 0,
-    P: 0,
-    CTS_CLIENT: 0
-  };
-
-
-  const callRecords = [];
-
-  const tmcPresentationDetails = [];
-
-
-  tmcLogs.forEach(
-    (log) => {
-
-      if (
-        Array.isArray(
-          log.calls
-        )
-      ) {
-
-        log.calls.forEach(
-          (call) => {
-
-            if (
-              call.status &&
-              Object.prototype
-                .hasOwnProperty.call(
-                  callDetails,
-                  call.status
-                )
-            ) {
-              callDetails[
-                call.status
-              ] += 1;
-            }
-
-
-            callRecords.push({
-              _id:
-                `${log._id}-call-${call.callNumber}`,
-
-              logId:
-                log._id,
-
-              telecallerName:
-                employee.name || "-",
-
-              employeeName:
-                employee.name || "-",
-
-              date:
-                log.date || "",
-
-              callNumber:
-                call.callNumber,
-
-              businessName:
-                call.businessName || "",
-
-              status:
-                call.status || "",
-
-              respondedAt:
-                call.respondedAt || null,
-
-              notes:
-                call.notes || ""
-            });
-
-          }
-        );
-
-      }
-
-
-      if (
-        Array.isArray(
-          log.presentations
-        )
-      ) {
-
-        log.presentations.forEach(
-          (presentation) => {
-
-            tmcPresentationDetails.push({
-              _id:
-                `${log._id}-presentation-${presentation.presentationNumber}`,
-
-              logId:
-                log._id,
-
-              telecallerName:
-                employee.name || "-",
-
-              employeeName:
-                employee.name || "-",
-
-              date:
-                log.date || "",
-
-              presentationNumber:
-                presentation.presentationNumber,
-
-              businessName:
-                presentation.businessName || "",
-
-              status:
-                presentation.status || "",
-
-              respondedAt:
-                presentation.respondedAt || null,
-
-              notes:
-                presentation.notes || ""
-            });
-
-          }
-        );
-
-      }
-
-    }
-  );
-
-
-  // -----------------------------------------
-  // PRESENTATIONS / APPOINTMENT FIXING
-  // -----------------------------------------
-
-  const presentationDetails =
-    await PresentationDetail.find(
-      presentationFilter
-    );
-
-    const presentations =
-  presentationDetails.length;
-
-
-  const appointmentFixing =
-    presentationDetails.filter(
-      (item) =>
-        item.isAppointment === true
-    ).length;
-
-
-  const addTelecallerName =
-    (items) =>
-      items.map(
-        (item) => {
-
-          const obj =
-            item.toObject
-              ? item.toObject()
-              : item;
-
-          return {
-            ...obj,
-
-            telecallerName:
-              employee.name,
-
-            employeeName:
-              employee.name
+        // 📞 TELECALLER
+        // =========================
+        else if (role === "telecaller") {
+
+          // -----------------------------------------
+          // DATE FILTERS
+          // -----------------------------------------
+
+          let tmcFilter = {
+            userId: employee.userId
           };
 
-        }
-      );
+          let presentationFilter = {
+            userId: employee.userId
+          };
+
+          let formFilter = {
+            fixedByTelecallerId: employee.userId,
+            dealSource: "telecaller"
+          };
 
 
-  // -----------------------------------------
-  // FORMS
-  // -----------------------------------------
+          if (type === "daily") {
 
-  const formsData =
-    await FormDetail.find(
-      formFilter
-    );
+            tmcFilter.date =
+              selectedDateString;
 
+            presentationFilter.date =
+              selectedDateString;
 
-  const forms =
-    formsData.length;
+            formFilter.date =
+              selectedDateString;
 
-
-  // -----------------------------------------
-  // REVENUE
-  //
-  // Telecaller gets 100% Ex-GST performance
-  // credit for Telecaller-owned deals.
-  // -----------------------------------------
-
-  const revenue =
-    await getRevenueByPaymentDate({
-
-      userId:
-        employee.userId,
-
-      exactDate:
-        type === "daily"
-          ? selectedDateString
-          : "",
-
-      startDate:
-        type === "weekly"
-          ? weekStartString
-          : "",
-
-      endDate:
-        type === "weekly"
-          ? weekEndString
-          : "",
-
-      monthPrefix:
-        type === "monthly"
-          ? monthString
-          : "",
-
-      yearPrefix:
-        type === "yearly"
-          ? String(
-              selectedDate.getFullYear()
-            )
-          : "",
-
-      creditRole:
-        "telecaller",
-
-      useRevenueCredit:
-        true
-
-    });
-
-
-  /*
-   * We use this only to build payment/detail
-   * records for the Admin modal.
-   *
-   * Telecaller profit sharing is NOT shown.
-   */
-
-  const revenueBreakup =
-    await getRevenueBreakupByPaymentDate({
-
-      userId:
-        employee.userId,
-
-      exactDate:
-        type === "daily"
-          ? selectedDateString
-          : "",
-
-      startDate:
-        type === "weekly"
-          ? weekStartString
-          : "",
-
-      endDate:
-        type === "weekly"
-          ? weekEndString
-          : "",
-
-      monthPrefix:
-        type === "monthly"
-          ? monthString
-          : "",
-
-      yearPrefix:
-        type === "yearly"
-          ? String(
-              selectedDate.getFullYear()
-            )
-          : "",
-      creditRole:
-  "telecaller",
-
-useRevenueCredit:
-  true
-
-    });
-
-
-  // -----------------------------------------
-  // GOALS
-  // -----------------------------------------
-
-  let goalDoc = null;
-
-
-  if (type === "daily") {
-
-    goalDoc =
-      await GoalDetail.findOne({
-        userId:
-          employee.userId,
-
-        date:
-          selectedDateString,
-
-        goalType:
-          "daily"
-      });
-
-
-    if (!goalDoc) {
-
-      goalDoc =
-        await GoalDetail.findOne({
-          userId:
-            employee.userId,
-
-          date:
-            selectedDateString,
-
-          goalType: {
-            $exists: false
           }
-        });
 
-    }
+          else if (type === "weekly") {
 
-  }
+            tmcFilter.date = {
+              $gte: weekStartString,
+              $lte: weekEndString
+            };
 
+            presentationFilter.date = {
+              $gte: weekStartString,
+              $lte: weekEndString
+            };
 
-  else if (type === "weekly") {
+            formFilter.date = {
+              $gte: weekStartString,
+              $lte: weekEndString
+            };
 
-    goalDoc =
-      await GoalDetail.findOne({
-        userId:
-          employee.userId,
-
-        date:
-          weekStartString,
-
-        goalType:
-          "weekly"
-      });
-
-
-    if (!goalDoc) {
-
-      goalDoc =
-        await GoalDetail.findOne({
-          userId:
-            employee.userId,
-
-          date: {
-            $gte:
-              weekStartString,
-
-            $lte:
-              weekEndString
-          },
-
-          goalType: {
-            $exists: false
           }
-        }).sort({
-          date: -1
-        });
 
-    }
+          else if (type === "monthly") {
 
-  }
+            tmcFilter.date = {
+              $regex: `^${monthString}`
+            };
 
+            presentationFilter.date = {
+              $regex: `^${monthString}`
+            };
 
-  else if (type === "monthly") {
+            formFilter.date = {
+              $regex: `^${monthString}`
+            };
 
-    goalDoc =
-      await GoalDetail.findOne({
-        userId:
-          employee.userId,
-
-        date:
-          `${monthString}-01`,
-
-        goalType:
-          "monthly"
-      });
-
-
-    if (!goalDoc) {
-
-      goalDoc =
-        await GoalDetail.findOne({
-          userId:
-            employee.userId,
-
-          date: {
-            $regex:
-              `^${monthString}`
-          },
-
-          goalType: {
-            $exists: false
           }
-        }).sort({
-          date: -1
-        });
 
-    }
+          else if (type === "yearly") {
 
-  }
+            const yearString =
+              String(
+                selectedDate.getFullYear()
+              );
 
+            tmcFilter.date = {
+              $regex: `^${yearString}`
+            };
 
-  // -----------------------------------------
-  // TELECALLER GOALS
-  //
-  // NO Appointment Visiting
-  // -----------------------------------------
+            presentationFilter.date = {
+              $regex: `^${yearString}`
+            };
 
-  let goals = {
-    calls: 0,
-    presentations: 0,
-    appointmentFixing: 0,
-    forms: 0,
-    revenue: 0
-  };
+            formFilter.date = {
+              $regex: `^${yearString}`
+            };
 
-
-  if (type === "daily") {
-
-    goals = {
-      calls:
-        Number(
-          goalDoc
-            ?.dailyCallsGoal ||
-          0
-        ),
-
-      presentations:
-        Number(
-          goalDoc
-            ?.dailyPresentationsGoal ||
-          0
-        ),
-
-      appointmentFixing:
-        Number(
-          goalDoc
-            ?.appointmentFixingGoal ||
-          0
-        ),
-
-      forms:
-        Number(
-          goalDoc
-            ?.formsGoal ||
-          0
-        ),
-
-      revenue:
-        Number(
-          goalDoc
-            ?.revenueGoal ||
-          0
-        )
-    };
-
-  }
+          }
 
 
-  else if (type === "weekly") {
+          // -----------------------------------------
+          // TMC
+          // -----------------------------------------
 
-    goals = {
-      calls:
-        Number(
-          goalDoc
-            ?.weeklyCallsGoal ||
-          0
-        ),
-
-      presentations:
-        Number(
-          goalDoc
-            ?.weeklyPresentationsGoal ||
-          0
-        ),
-
-      appointmentFixing:
-        Number(
-          goalDoc
-            ?.weeklyAppointmentFixingGoal ||
-          0
-        ),
-
-      forms:
-        Number(
-          goalDoc
-            ?.weeklyFormsGoal ||
-          0
-        ),
-
-      revenue:
-        Number(
-          goalDoc
-            ?.weeklyRevenueGoal ||
-          0
-        )
-    };
-
-  }
+          const tmcLogs =
+            await TmcLog.find(
+              tmcFilter
+            );
 
 
-  else if (type === "monthly") {
+          const calls =
+            tmcLogs.reduce(
+              (sum, item) =>
+                sum +
+                (
+                  Array.isArray(
+                    item.calls
+                  )
+                    ? item.calls.filter(
+                      (call) =>
+                        call.status
+                    ).length
+                    : 0
+                ),
+              0
+            );
 
-    goals = {
-      calls:
-        Number(
-          goalDoc
-            ?.monthlyCallsGoal ||
-          0
-        ),
+          // -----------------------------------------
+          // CALL DETAILS
+          // -----------------------------------------
 
-      presentations:
-        Number(
-          goalDoc
-            ?.monthlyPresentationsGoal ||
-          0
-        ),
-
-      appointmentFixing:
-        Number(
-          goalDoc
-            ?.monthlyAppointmentFixingGoal ||
-          0
-        ),
-
-      forms:
-        Number(
-          goalDoc
-            ?.monthlyFormsGoal ||
-          0
-        ),
-
-      revenue:
-        Number(
-          goalDoc
-            ?.monthlyRevenueGoal ||
-          0
-        )
-    };
-
-  }
+          const callDetails = {
+            AP: 0,
+            CBA: 0,
+            CBP: 0,
+            CCB: 0,
+            NI: 0,
+            CC: 0,
+            NC: 0,
+            NA: 0,
+            P: 0,
+            CTS_CLIENT: 0
+          };
 
 
-  // -----------------------------------------
-  // RESULTS
-  // -----------------------------------------
+          const callRecords = [];
 
-  const results = {
-
-    calls,
-
-    presentations,
-
-    appointmentFixing,
-
-    forms,
-
-    revenue,
+          const tmcPresentationDetails = [];
 
 
-    callDetails,
+          tmcLogs.forEach(
+            (log) => {
 
-    callRecords,
+              if (
+                Array.isArray(
+                  log.calls
+                )
+              ) {
 
-    tmcPresentationDetails,
+                log.calls.forEach(
+                  (call) => {
 
-
-    presentationDetails:
-      addTelecallerName(
-        presentationDetails
-      ),
-
-
-    appointmentFixingDetails:
-      addTelecallerName(
-        presentationDetails.filter(
-          (item) =>
-            item.isAppointment === true
-        )
-      ),
-
-
-    formsDetails:
-      addTelecallerName(
-        formsData
-      ),
+                    if (
+                      call.status &&
+                      Object.prototype
+                        .hasOwnProperty.call(
+                          callDetails,
+                          call.status
+                        )
+                    ) {
+                      callDetails[
+                        call.status
+                      ] += 1;
+                    }
 
 
-    revenueDetails:
-      (
-        revenueBreakup.details || []
-      ).map(
-        (item) => ({
-          ...item,
+                    callRecords.push({
+                      _id:
+                        `${log._id}-call-${call.callNumber}`,
 
-          telecallerName:
-            employee.name,
+                      logId:
+                        log._id,
 
-          employeeName:
-            employee.name,
+                      telecallerName:
+                        employee.name || "-",
 
-          totalRevenue:
-            item.revenue,
+                      employeeName:
+                        employee.name || "-",
 
-          revenue:
-            item.exGst,
+                      date:
+                        log.date || "",
+
+                      callNumber:
+                        call.callNumber,
+
+                      businessName:
+                        call.businessName || "",
+
+                      status:
+                        call.status || "",
+
+                      respondedAt:
+                        call.respondedAt || null,
+
+                      notes:
+                        call.notes || ""
+                    });
+
+                  }
+                );
+
+              }
+
+
+              if (
+                Array.isArray(
+                  log.presentations
+                )
+              ) {
+
+                log.presentations.forEach(
+                  (presentation) => {
+
+                    tmcPresentationDetails.push({
+                      _id:
+                        `${log._id}-presentation-${presentation.presentationNumber}`,
+
+                      logId:
+                        log._id,
+
+                      telecallerName:
+                        employee.name || "-",
+
+                      employeeName:
+                        employee.name || "-",
+
+                      date:
+                        log.date || "",
+
+                      presentationNumber:
+                        presentation.presentationNumber,
+
+                      businessName:
+                        presentation.businessName || "",
+
+                      status:
+                        presentation.status || "",
+
+                      respondedAt:
+                        presentation.respondedAt || null,
+
+                      notes:
+                        presentation.notes || ""
+                    });
+
+                  }
+                );
+
+              }
+
+            }
+          );
+
+
+          // -----------------------------------------
+          // PRESENTATIONS / APPOINTMENT FIXING
+          // -----------------------------------------
+
+          const presentationDetails =
+            await PresentationDetail.find(
+              presentationFilter
+            );
+
+          const presentations =
+            presentationDetails.length;
+
+
+          const appointmentFixing =
+            presentationDetails.filter(
+              (item) =>
+                item.isAppointment === true
+            ).length;
+
+
+          const addTelecallerName =
+            (items) =>
+              items.map(
+                (item) => {
+
+                  const obj =
+                    item.toObject
+                      ? item.toObject()
+                      : item;
+
+                  return {
+                    ...obj,
+
+                    telecallerName:
+                      employee.name,
+
+                    employeeName:
+                      employee.name
+                  };
+
+                }
+              );
+
+
+          // -----------------------------------------
+          // TELECALLER APPOINTMENT VISITING
+          // -----------------------------------------
+
+          const visitingDateFilter =
+            type === "daily"
+              ? selectedDateString
+              : type === "weekly"
+                ? {
+                  $gte: weekStartString,
+                  $lte: weekEndString
+                }
+                : type === "monthly"
+                  ? {
+                    $regex: `^${monthString}`
+                  }
+                  : {
+                    $regex: `^${selectedDate.getFullYear()}`
+                  };
+
+          const telecallerVisitedRecords =
+            await PresentationDetail.find(
+              buildAppointmentVisitFilter({
+                userId: employee.userId,
+                role: "telecaller",
+                visitedDate: visitingDateFilter
+              })
+            ).populate(
+              "visitedByBaId",
+              "name"
+            );
+
+          const appointmentVisiting =
+            telecallerVisitedRecords.length;
+
+          const appointmentVisitingDetails =
+            telecallerVisitedRecords.map((item) => ({
+              ...item.toObject(),
+
+              employeeName: employee.name,
+
+              telecallerName: employee.name,
+
+              visitingBaName:
+                item.visitedByBaId?.name || "-"
+            }));
+
+          // -----------------------------------------
+          // FORMS
+          // -----------------------------------------
+
+          const formsData =
+            await FormDetail.find(
+              formFilter
+            );
+
+
+          const forms =
+            formsData.length;
+
+
+          // -----------------------------------------
+          // REVENUE
+          //
+          // Telecaller gets 100% Ex-GST performance
+          // credit for Telecaller-owned deals.
+          // -----------------------------------------
+
+          const revenue =
+            await getRevenueByPaymentDate({
+
+              userId:
+                employee.userId,
+
+              exactDate:
+                type === "daily"
+                  ? selectedDateString
+                  : "",
+
+              startDate:
+                type === "weekly"
+                  ? weekStartString
+                  : "",
+
+              endDate:
+                type === "weekly"
+                  ? weekEndString
+                  : "",
+
+              monthPrefix:
+                type === "monthly"
+                  ? monthString
+                  : "",
+
+              yearPrefix:
+                type === "yearly"
+                  ? String(
+                    selectedDate.getFullYear()
+                  )
+                  : "",
+
+              creditRole:
+                "telecaller",
+
+              useRevenueCredit:
+                true
+
+            });
+
 
           /*
-           * Telecaller has no
-           * profit-sharing entitlement.
+           * We use this only to build payment/detail
+           * records for the Admin modal.
+           *
+           * Telecaller profit sharing is NOT shown.
            */
-          profitSharing:
-            0
-        })
-      )
 
-  };
+          const revenueBreakup =
+            await getRevenueBreakupByPaymentDate({
+
+              userId:
+                employee.userId,
+
+              exactDate:
+                type === "daily"
+                  ? selectedDateString
+                  : "",
+
+              startDate:
+                type === "weekly"
+                  ? weekStartString
+                  : "",
+
+              endDate:
+                type === "weekly"
+                  ? weekEndString
+                  : "",
+
+              monthPrefix:
+                type === "monthly"
+                  ? monthString
+                  : "",
+
+              yearPrefix:
+                type === "yearly"
+                  ? String(
+                    selectedDate.getFullYear()
+                  )
+                  : "",
+              creditRole:
+                "telecaller",
+
+              useRevenueCredit:
+                true
+
+            });
 
 
-  metrics = {
+          // -----------------------------------------
+          // GOALS
+          // -----------------------------------------
 
-    goals,
-
-    results,
-
-    goalLastUpdatedAt:
-      goalDoc
-        ?.lastUpdatedAt ||
-      null,
-
-    goalLastUpdatedBy:
-      goalDoc
-        ?.lastUpdatedBy ||
-      null
-
-  };
+          let goalDoc = null;
 
 
-  score =
-    calls * 1 +
-    presentations * 2 +
-    appointmentFixing * 3 +
-    forms * 5 +
-    revenue / 1000;
-}
+          if (type === "daily") {
+
+            goalDoc =
+              await GoalDetail.findOne({
+                userId:
+                  employee.userId,
+
+                date:
+                  selectedDateString,
+
+                goalType:
+                  "daily"
+              });
+
+
+            if (!goalDoc) {
+
+              goalDoc =
+                await GoalDetail.findOne({
+                  userId:
+                    employee.userId,
+
+                  date:
+                    selectedDateString,
+
+                  goalType: {
+                    $exists: false
+                  }
+                });
+
+            }
+
+          }
+
+
+          else if (type === "weekly") {
+
+            goalDoc =
+              await GoalDetail.findOne({
+                userId:
+                  employee.userId,
+
+                date:
+                  weekStartString,
+
+                goalType:
+                  "weekly"
+              });
+
+
+            if (!goalDoc) {
+
+              goalDoc =
+                await GoalDetail.findOne({
+                  userId:
+                    employee.userId,
+
+                  date: {
+                    $gte:
+                      weekStartString,
+
+                    $lte:
+                      weekEndString
+                  },
+
+                  goalType: {
+                    $exists: false
+                  }
+                }).sort({
+                  date: -1
+                });
+
+            }
+
+          }
+
+
+          else if (type === "monthly") {
+
+            goalDoc =
+              await GoalDetail.findOne({
+                userId:
+                  employee.userId,
+
+                date:
+                  `${monthString}-01`,
+
+                goalType:
+                  "monthly"
+              });
+
+
+            if (!goalDoc) {
+
+              goalDoc =
+                await GoalDetail.findOne({
+                  userId:
+                    employee.userId,
+
+                  date: {
+                    $regex:
+                      `^${monthString}`
+                  },
+
+                  goalType: {
+                    $exists: false
+                  }
+                }).sort({
+                  date: -1
+                });
+
+            }
+
+          }
+
+
+          // -----------------------------------------
+          // TELECALLER GOALS
+          // -----------------------------------------
+
+
+          let goals = {
+            calls: 0,
+            presentations: 0,
+            appointmentFixing: 0,
+            appointmentVisiting: 0,
+            forms: 0,
+            revenue: 0
+          };
+
+
+
+          if (type === "daily") {
+
+            goals = {
+              calls:
+                Number(
+                  goalDoc
+                    ?.dailyCallsGoal ||
+                  0
+                ),
+
+              presentations:
+                Number(
+                  goalDoc
+                    ?.dailyPresentationsGoal ||
+                  0
+                ),
+
+
+              appointmentFixing:
+                Number(
+                  goalDoc
+                    ?.appointmentFixingGoal ||
+                  0
+                ),
+
+              appointmentVisiting:
+                Number(
+                  goalDoc?.appointmentVisitingGoal || 0
+                ),
+
+              forms:
+
+                Number(
+                  goalDoc
+                    ?.formsGoal ||
+                  0
+                ),
+
+              revenue:
+                Number(
+                  goalDoc
+                    ?.revenueGoal ||
+                  0
+                )
+            };
+
+          }
+
+
+          else if (type === "weekly") {
+
+            goals = {
+              calls:
+                Number(
+                  goalDoc
+                    ?.weeklyCallsGoal ||
+                  0
+                ),
+
+              presentations:
+                Number(
+                  goalDoc
+                    ?.weeklyPresentationsGoal ||
+                  0
+                ),
+
+
+              appointmentFixing:
+                Number(
+                  goalDoc
+                    ?.weeklyAppointmentFixingGoal ||
+                  0
+                ),
+
+              appointmentVisiting:
+                Number(
+                  goalDoc?.weeklyAppointmentVisitingGoal || 0
+                ),
+
+              forms:
+
+                Number(
+                  goalDoc
+                    ?.weeklyFormsGoal ||
+                  0
+                ),
+
+              revenue:
+                Number(
+                  goalDoc
+                    ?.weeklyRevenueGoal ||
+                  0
+                )
+            };
+
+          }
+
+
+          else if (type === "monthly") {
+
+            goals = {
+              calls:
+                Number(
+                  goalDoc
+                    ?.monthlyCallsGoal ||
+                  0
+                ),
+
+              presentations:
+                Number(
+                  goalDoc
+                    ?.monthlyPresentationsGoal ||
+                  0
+                ),
+
+
+              appointmentFixing:
+                Number(
+                  goalDoc
+                    ?.monthlyAppointmentFixingGoal ||
+                  0
+                ),
+
+              appointmentVisiting:
+                Number(
+                  goalDoc?.monthlyAppointmentVisitingGoal || 0
+                ),
+
+              forms:
+
+                Number(
+                  goalDoc
+                    ?.monthlyFormsGoal ||
+                  0
+                ),
+
+              revenue:
+                Number(
+                  goalDoc
+                    ?.monthlyRevenueGoal ||
+                  0
+                )
+            };
+
+          }
+
+
+          // -----------------------------------------
+          // RESULTS
+          // -----------------------------------------
+
+          const results = {
+
+            calls,
+
+            presentations,
+
+            appointmentFixing,
+
+            appointmentVisiting,
+
+            forms,
+
+            revenue,
+
+            callDetails,
+
+            callRecords,
+
+            tmcPresentationDetails,
+
+            presentationDetails:
+              addTelecallerName(
+                presentationDetails
+              ),
+
+
+
+            appointmentFixingDetails:
+              addTelecallerName(
+                presentationDetails.filter(
+                  (item) =>
+                    item.isAppointment === true
+                )
+              ),
+
+            appointmentVisitingDetails,
+
+            formsDetails:
+
+              addTelecallerName(
+                formsData
+              ),
+
+
+            revenueDetails:
+              (
+                revenueBreakup.details || []
+              ).map(
+                (item) => ({
+                  ...item,
+
+                  telecallerName:
+                    employee.name,
+
+                  employeeName:
+                    employee.name,
+
+                  totalRevenue:
+                    item.revenue,
+
+                  revenue:
+                    item.exGst,
+
+                  /*
+                   * Telecaller has no
+                   * profit-sharing entitlement.
+                   */
+                  profitSharing:
+                    0
+                })
+              )
+
+          };
+
+
+          metrics = {
+
+            goals,
+
+            results,
+
+            goalLastUpdatedAt:
+              goalDoc
+                ?.lastUpdatedAt ||
+              null,
+
+            goalLastUpdatedBy:
+              goalDoc
+                ?.lastUpdatedBy ||
+              null
+
+          };
+
+
+          score =
+            calls * 1 +
+            presentations * 2 +
+            appointmentFixing * 3 +
+            appointmentVisiting * 3 +
+            forms * 5 +
+            revenue / 1000;
+        }
 
         // =========================
-// 🔵 CRM
-// =========================
-else if (role === "crm") {
-  /*
-   * Existing automatic CRM work
-   * metrics are retained internally
-   * for the performance score.
-   */
-  const filter = {
-    updatedBy:
-      employee.userId,
+        // 🔵 CRM
+        // =========================
+        else if (role === "crm") {
+          /*
+           * Existing automatic CRM work
+           * metrics are retained internally
+           * for the performance score.
+           */
+          const filter = {
+            updatedBy:
+              employee.userId,
 
-    createdAt: {
-      $gte: startDate,
-      $lte: endDate
-    }
-  };
+            createdAt: {
+              $gte: startDate,
+              $lte: endDate
+            }
+          };
 
-  const contactUpdates =
-    await ContactNumberUpdate.countDocuments(
-      filter
-    );
+          const contactUpdates =
+            await ContactNumberUpdate.countDocuments(
+              filter
+            );
 
-  const gmbUpdates =
-    await GmbProfileUpdate.countDocuments(
-      filter
-    );
+          const gmbUpdates =
+            await GmbProfileUpdate.countDocuments(
+              filter
+            );
 
-  const optimizations =
-    await OptimizationUpdate.countDocuments(
-      filter
-    );
+          const optimizations =
+            await OptimizationUpdate.countDocuments(
+              filter
+            );
 
-  const reviewReplies =
-    await ReviewReplyUpdate.countDocuments(
-      filter
-    );
+          const reviewReplies =
+            await ReviewReplyUpdate.countDocuments(
+              filter
+            );
 
-  const pageHandling =
-    await PageHandlingUpdate.countDocuments(
-      filter
-    );
+          const pageHandling =
+            await PageHandlingUpdate.countDocuments(
+              filter
+            );
 
-  const photoshoots =
-    await PhotoshootUpdate.countDocuments(
-      {
-        ...filter,
-        status: "Done"
-      }
-    );
+          const photoshoots =
+            await PhotoshootUpdate.countDocuments(
+              {
+                ...filter,
+                status: "Done"
+              }
+            );
 
-  const suspendedFixes =
-    await SuspendedPageUpdate.countDocuments(
-      filter
-    );
+          const suspendedFixes =
+            await SuspendedPageUpdate.countDocuments(
+              filter
+            );
 
-  /*
-   * =================================
-   * FIND CRM GOAL DOCUMENT
-   * =================================
-   */
-  let crmGoalDoc = null;
+          /*
+           * =================================
+           * FIND CRM GOAL DOCUMENT
+           * =================================
+           */
+          let crmGoalDoc = null;
 
-  if (type === "daily") {
-    crmGoalDoc =
-      await CrmGoalResult.findOne({
-        userId:
-          employee.userId,
+          if (type === "daily") {
+            crmGoalDoc =
+              await CrmGoalResult.findOne({
+                userId:
+                  employee.userId,
 
-        goalType:
-          "daily",
+                goalType:
+                  "daily",
 
-        date:
-          selectedDateString
-      });
-  }
-
-  if (type === "weekly") {
-    /*
-     * Correct/new weekly record:
-     * Monday.
-     */
-    crmGoalDoc =
-      await CrmGoalResult.findOne({
-        userId:
-          employee.userId,
-
-        goalType:
-          "weekly",
-
-        date:
-          weekStartString
-      });
-
-    /*
-     * Older weekly records.
-     */
-    if (!crmGoalDoc) {
-      crmGoalDoc =
-        await CrmGoalResult.findOne({
-          userId:
-            employee.userId,
-
-          goalType:
-            "weekly",
-
-          date: {
-            $gte:
-              weekStartString,
-
-            $lte:
-              weekEndString
+                date:
+                  selectedDateString
+              });
           }
-        }).sort({
-          lastUpdatedAt: -1,
-          updatedAt: -1
-        });
-    }
-  }
 
-  if (type === "monthly") {
-    const monthGoalDate =
-      `${monthString}-01`;
+          if (type === "weekly") {
+            /*
+             * Correct/new weekly record:
+             * Monday.
+             */
+            crmGoalDoc =
+              await CrmGoalResult.findOne({
+                userId:
+                  employee.userId,
 
-    crmGoalDoc =
-      await CrmGoalResult.findOne({
-        userId:
-          employee.userId,
+                goalType:
+                  "weekly",
 
-        goalType:
-          "monthly",
+                date:
+                  weekStartString
+              });
 
-        date:
-          monthGoalDate
-      });
+            /*
+             * Older weekly records.
+             */
+            if (!crmGoalDoc) {
+              crmGoalDoc =
+                await CrmGoalResult.findOne({
+                  userId:
+                    employee.userId,
 
-    /*
-     * Older monthly records.
-     */
-    if (!crmGoalDoc) {
-      crmGoalDoc =
-        await CrmGoalResult.findOne({
-          userId:
-            employee.userId,
+                  goalType:
+                    "weekly",
 
-          goalType:
-            "monthly",
+                  date: {
+                    $gte:
+                      weekStartString,
 
-          date: {
-            $regex:
-              `^${monthString}`
+                    $lte:
+                      weekEndString
+                  }
+                }).sort({
+                  lastUpdatedAt: -1,
+                  updatedAt: -1
+                });
+            }
           }
-        }).sort({
-          lastUpdatedAt: -1,
-          updatedAt: -1
-        });
-    }
-  }
 
-  /*
-   * =================================
-   * CALCULATE CRM RESULTS FROM
-   * DAILY CRM GOAL/RESULT RECORDS
-   * =================================
-   */
-  let dailyResultFilter = {
-    userId:
-      employee.userId,
+          if (type === "monthly") {
+            const monthGoalDate =
+              `${monthString}-01`;
 
-    goalType:
-      "daily"
-  };
+            crmGoalDoc =
+              await CrmGoalResult.findOne({
+                userId:
+                  employee.userId,
 
-  if (type === "daily") {
-    dailyResultFilter.date =
-      selectedDateString;
-  }
+                goalType:
+                  "monthly",
 
-  if (type === "weekly") {
-    dailyResultFilter.date = {
-      $gte:
-        weekStartString,
+                date:
+                  monthGoalDate
+              });
 
-      $lte:
-        weekEndString
-    };
-  }
+            /*
+             * Older monthly records.
+             */
+            if (!crmGoalDoc) {
+              crmGoalDoc =
+                await CrmGoalResult.findOne({
+                  userId:
+                    employee.userId,
 
-  if (type === "monthly") {
-    dailyResultFilter.date = {
-      $regex:
-        `^${monthString}`
-    };
-  }
+                  goalType:
+                    "monthly",
 
-  if (type === "yearly") {
-    const yearString =
-      String(
-        selectedDate.getFullYear()
-      );
+                  date: {
+                    $regex:
+                      `^${monthString}`
+                  }
+                }).sort({
+                  lastUpdatedAt: -1,
+                  updatedAt: -1
+                });
+            }
+          }
 
-    dailyResultFilter.date = {
-      $regex:
-        `^${yearString}`
-    };
-  }
+          /*
+           * =================================
+           * CALCULATE CRM RESULTS FROM
+           * DAILY CRM GOAL/RESULT RECORDS
+           * =================================
+           */
+          let dailyResultFilter = {
+            userId:
+              employee.userId,
 
-  const dailyResultDocs =
-    await CrmGoalResult.find(
-      dailyResultFilter
-    )
-      .select(
-        "date results"
-      )
-      .lean();
+            goalType:
+              "daily"
+          };
 
-  const calculatedCrmResults =
-    sumCrmDailyResults(
-      dailyResultDocs
-    );
+          if (type === "daily") {
+            dailyResultFilter.date =
+              selectedDateString;
+          }
 
-  /*
-   * Admin page now receives:
-   *
-   * Goals = manually entered goal
-   * Results = calculated from
-   *           daily results.
-   */
-  metrics = {
-    contactUpdates,
-    gmbUpdates,
-    posters:
-      optimizations,
+          if (type === "weekly") {
+            dailyResultFilter.date = {
+              $gte:
+                weekStartString,
 
-    reviewReplies:
-      Number(
-        reviewReplies || 0
-      ),
+              $lte:
+                weekEndString
+            };
+          }
 
-    pageHandling,
-    photoshoots,
-    suspendedFixes,
+          if (type === "monthly") {
+            dailyResultFilter.date = {
+              $regex:
+                `^${monthString}`
+            };
+          }
 
-    crmGoals:
-      crmGoalDoc?.goals ||
-      {},
+          if (type === "yearly") {
+            const yearString =
+              String(
+                selectedDate.getFullYear()
+              );
 
-    crmResults:
-      calculatedCrmResults,
+            dailyResultFilter.date = {
+              $regex:
+                `^${yearString}`
+            };
+          }
 
-    goalLastUpdatedAt:
-      crmGoalDoc
-        ?.lastUpdatedAt ||
-      null,
+          const dailyResultDocs =
+            await CrmGoalResult.find(
+              dailyResultFilter
+            )
+              .select(
+                "date results"
+              )
+              .lean();
 
-    goalLastUpdatedBy:
-      crmGoalDoc
-        ?.lastUpdatedBy ||
-      null
-  };
+          const calculatedCrmResults =
+            sumCrmDailyResults(
+              dailyResultDocs
+            );
 
-  /*
-   * Existing score logic remains
-   * unchanged.
-   */
-  score =
-    contactUpdates * 2 +
-    gmbUpdates * 3 +
-    optimizations * 5 +
-    reviewReplies * 3 +
-    pageHandling * 2 +
-    photoshoots * 4 +
-    suspendedFixes * 3;
-}
+          /*
+           * Admin page now receives:
+           *
+           * Goals = manually entered goal
+           * Results = calculated from
+           *           daily results.
+           */
+          metrics = {
+            contactUpdates,
+            gmbUpdates,
+            posters:
+              optimizations,
+
+            reviewReplies:
+              Number(
+                reviewReplies || 0
+              ),
+
+            pageHandling,
+            photoshoots,
+            suspendedFixes,
+
+            crmGoals:
+              crmGoalDoc?.goals ||
+              {},
+
+            crmResults:
+              calculatedCrmResults,
+
+            goalLastUpdatedAt:
+              crmGoalDoc
+                ?.lastUpdatedAt ||
+              null,
+
+            goalLastUpdatedBy:
+              crmGoalDoc
+                ?.lastUpdatedBy ||
+              null
+          };
+
+          /*
+           * Existing score logic remains
+           * unchanged.
+           */
+          score =
+            contactUpdates * 2 +
+            gmbUpdates * 3 +
+            optimizations * 5 +
+            reviewReplies * 3 +
+            pageHandling * 2 +
+            photoshoots * 4 +
+            suspendedFixes * 3;
+        }
 
         // =========================
         // 🟡 HR
         // =========================
         else if (role === "hr") {
-  let goalDate = selectedDateString;
+          let goalDate = selectedDateString;
 
-  if (type === "weekly") {
-    goalDate = weekStartString;
-  }
+          if (type === "weekly") {
+            goalDate = weekStartString;
+          }
 
-  if (type === "monthly") {
-    goalDate = `${monthString}-01`;
-  }
+          if (type === "monthly") {
+            goalDate = `${monthString}-01`;
+          }
 
-  const hrGoalDoc =
-    type === "yearly"
-      ? null
-      : await HrGoalDetail.findOne({
-          userId: employee.userId,
-          date: goalDate,
-          goalType: type
-        });
+          const hrGoalDoc =
+            type === "yearly"
+              ? null
+              : await HrGoalDetail.findOne({
+                userId: employee.userId,
+                date: goalDate,
+                goalType: type
+              });
 
-  let hrCallFilter = {
-    userId: employee.userId
-  };
+          let hrCallFilter = {
+            userId: employee.userId
+          };
 
-  if (type === "daily") {
-    hrCallFilter.date = selectedDateString;
-  } else if (type === "weekly") {
-    hrCallFilter.date = {
-      $gte: weekStartString,
-      $lte: weekEndString
-    };
-  } else if (type === "monthly") {
-    hrCallFilter.date = {
-      $regex: `^${monthString}`
-    };
-  } else if (type === "yearly") {
-    const yearString = `${selectedDate.getFullYear()}`;
-    hrCallFilter.date = {
-      $regex: `^${yearString}`
-    };
-  }
+          if (type === "daily") {
+            hrCallFilter.date = selectedDateString;
+          } else if (type === "weekly") {
+            hrCallFilter.date = {
+              $gte: weekStartString,
+              $lte: weekEndString
+            };
+          } else if (type === "monthly") {
+            hrCallFilter.date = {
+              $regex: `^${monthString}`
+            };
+          } else if (type === "yearly") {
+            const yearString = `${selectedDate.getFullYear()}`;
+            hrCallFilter.date = {
+              $regex: `^${yearString}`
+            };
+          }
 
-  const hrCallLogs = await HrCallLog.find(hrCallFilter);
+          const hrCallLogs = await HrCallLog.find(hrCallFilter);
 
-  const calls = hrCallLogs.reduce(
-    (sum, item) =>
-      sum +
-      (Array.isArray(item.calls)
-        ? item.calls.filter((call) => call.status).length
-        : 0),
-    0
-  );
+          const calls = hrCallLogs.reduce(
+            (sum, item) =>
+              sum +
+              (Array.isArray(item.calls)
+                ? item.calls.filter((call) => call.status).length
+                : 0),
+            0
+          );
 
-  let pipelineDateFilter = {};
+          let pipelineDateFilter = {};
 
-  if (type === "daily") {
-    pipelineDateFilter = {
-      updatedAt: {
-        $gte: new Date(`${selectedDateString}T00:00:00.000Z`),
-        $lte: new Date(`${selectedDateString}T23:59:59.999Z`)
-      }
-    };
-  } else if (type === "weekly") {
-    pipelineDateFilter = {
-      updatedAt: {
-        $gte: new Date(`${weekStartString}T00:00:00.000Z`),
-        $lte: new Date(`${weekEndString}T23:59:59.999Z`)
-      }
-    };
-  } else if (type === "monthly") {
-    pipelineDateFilter = {
-      updatedAt: {
-        $gte: new Date(`${monthString}-01T00:00:00.000Z`),
-        $lte: new Date(
-          selectedDate.getFullYear(),
-          selectedDate.getMonth() + 1,
-          0,
-          23,
-          59,
-          59,
-          999
-        )
-      }
-    };
-  } else if (type === "yearly") {
-    pipelineDateFilter = {
-      updatedAt: {
-        $gte: new Date(`${selectedDate.getFullYear()}-01-01T00:00:00.000Z`),
-        $lte: new Date(`${selectedDate.getFullYear()}-12-31T23:59:59.999Z`)
-      }
-    };
-  }
+          if (type === "daily") {
+            pipelineDateFilter = {
+              updatedAt: {
+                $gte: new Date(`${selectedDateString}T00:00:00.000Z`),
+                $lte: new Date(`${selectedDateString}T23:59:59.999Z`)
+              }
+            };
+          } else if (type === "weekly") {
+            pipelineDateFilter = {
+              updatedAt: {
+                $gte: new Date(`${weekStartString}T00:00:00.000Z`),
+                $lte: new Date(`${weekEndString}T23:59:59.999Z`)
+              }
+            };
+          } else if (type === "monthly") {
+            pipelineDateFilter = {
+              updatedAt: {
+                $gte: new Date(`${monthString}-01T00:00:00.000Z`),
+                $lte: new Date(
+                  selectedDate.getFullYear(),
+                  selectedDate.getMonth() + 1,
+                  0,
+                  23,
+                  59,
+                  59,
+                  999
+                )
+              }
+            };
+          } else if (type === "yearly") {
+            pipelineDateFilter = {
+              updatedAt: {
+                $gte: new Date(`${selectedDate.getFullYear()}-01-01T00:00:00.000Z`),
+                $lte: new Date(`${selectedDate.getFullYear()}-12-31T23:59:59.999Z`)
+              }
+            };
+          }
 
-  const resumes = await HrCandidatePipeline.countDocuments({
-    resumeGot: "Yes",
-    ...pipelineDateFilter
-  });
+          const resumes = await HrCandidatePipeline.countDocuments({
+            resumeGot: "Yes",
+            ...pipelineDateFilter
+          });
 
-  let interviewDateFilter = {};
+          let interviewDateFilter = {};
 
-  if (type === "daily") {
-    interviewDateFilter = {
-      interviewDate: selectedDateString
-    };
-  } else if (type === "weekly") {
-    interviewDateFilter = {
-      interviewDate: {
-        $gte: weekStartString,
-        $lte: weekEndString
-      }
-    };
-  } else if (type === "monthly") {
-    interviewDateFilter = {
-      interviewDate: {
-        $regex: `^${monthString}`
-      }
-    };
-  } else if (type === "yearly") {
-    const yearString = `${selectedDate.getFullYear()}`;
-    interviewDateFilter = {
-      interviewDate: {
-        $regex: `^${yearString}`
-      }
-    };
-  }
+          if (type === "daily") {
+            interviewDateFilter = {
+              interviewDate: selectedDateString
+            };
+          } else if (type === "weekly") {
+            interviewDateFilter = {
+              interviewDate: {
+                $gte: weekStartString,
+                $lte: weekEndString
+              }
+            };
+          } else if (type === "monthly") {
+            interviewDateFilter = {
+              interviewDate: {
+                $regex: `^${monthString}`
+              }
+            };
+          } else if (type === "yearly") {
+            const yearString = `${selectedDate.getFullYear()}`;
+            interviewDateFilter = {
+              interviewDate: {
+                $regex: `^${yearString}`
+              }
+            };
+          }
 
-  const schedulingInterview =
-    await HrCandidatePipeline.countDocuments({
-      interview: true,
-      interviewDate: { $ne: "" },
-      ...interviewDateFilter
-    });
+          const schedulingInterview =
+            await HrCandidatePipeline.countDocuments({
+              interview: true,
+              interviewDate: { $ne: "" },
+              ...interviewDateFilter
+            });
 
-  let hrGoals = {
-    calls: 0,
-    resumes: 0,
-    schedulingInterview: 0,
-    dataSourcing: 0
-  };
+          let hrGoals = {
+            calls: 0,
+            resumes: 0,
+            schedulingInterview: 0,
+            dataSourcing: 0
+          };
 
-  let dataSourcingResult = 0;
+          let dataSourcingResult = 0;
 
-  if (type === "daily") {
-    hrGoals = {
-      calls: Number(hrGoalDoc?.dailyCallsGoal || 0),
-      resumes: Number(hrGoalDoc?.dailyResumesGoal || 0),
-      schedulingInterview: Number(
-        hrGoalDoc?.dailySchedulingInterviewGoal || 0
-      ),
-      dataSourcing: Number(hrGoalDoc?.dailyDataSourcingGoal || 0)
-    };
+          if (type === "daily") {
+            hrGoals = {
+              calls: Number(hrGoalDoc?.dailyCallsGoal || 0),
+              resumes: Number(hrGoalDoc?.dailyResumesGoal || 0),
+              schedulingInterview: Number(
+                hrGoalDoc?.dailySchedulingInterviewGoal || 0
+              ),
+              dataSourcing: Number(hrGoalDoc?.dailyDataSourcingGoal || 0)
+            };
 
-    dataSourcingResult = Number(hrGoalDoc?.dailyDataSourcingResult || 0);
-  } else if (type === "weekly") {
-    hrGoals = {
-      calls: Number(hrGoalDoc?.weeklyCallsGoal || 0),
-      resumes: Number(hrGoalDoc?.weeklyResumesGoal || 0),
-      schedulingInterview: Number(
-        hrGoalDoc?.weeklySchedulingInterviewGoal || 0
-      ),
-      dataSourcing: Number(hrGoalDoc?.weeklyDataSourcingGoal || 0)
-    };
+            dataSourcingResult = Number(hrGoalDoc?.dailyDataSourcingResult || 0);
+          } else if (type === "weekly") {
+            hrGoals = {
+              calls: Number(hrGoalDoc?.weeklyCallsGoal || 0),
+              resumes: Number(hrGoalDoc?.weeklyResumesGoal || 0),
+              schedulingInterview: Number(
+                hrGoalDoc?.weeklySchedulingInterviewGoal || 0
+              ),
+              dataSourcing: Number(hrGoalDoc?.weeklyDataSourcingGoal || 0)
+            };
 
-    dataSourcingResult = Number(hrGoalDoc?.weeklyDataSourcingResult || 0);
-  } else if (type === "monthly") {
-    hrGoals = {
-      calls: Number(hrGoalDoc?.monthlyCallsGoal || 0),
-      resumes: Number(hrGoalDoc?.monthlyResumesGoal || 0),
-      schedulingInterview: Number(
-        hrGoalDoc?.monthlySchedulingInterviewGoal || 0
-      ),
-      dataSourcing: Number(hrGoalDoc?.monthlyDataSourcingGoal || 0)
-    };
+            dataSourcingResult = Number(hrGoalDoc?.weeklyDataSourcingResult || 0);
+          } else if (type === "monthly") {
+            hrGoals = {
+              calls: Number(hrGoalDoc?.monthlyCallsGoal || 0),
+              resumes: Number(hrGoalDoc?.monthlyResumesGoal || 0),
+              schedulingInterview: Number(
+                hrGoalDoc?.monthlySchedulingInterviewGoal || 0
+              ),
+              dataSourcing: Number(hrGoalDoc?.monthlyDataSourcingGoal || 0)
+            };
 
-    dataSourcingResult = Number(hrGoalDoc?.monthlyDataSourcingResult || 0);
-  }
+            dataSourcingResult = Number(hrGoalDoc?.monthlyDataSourcingResult || 0);
+          }
 
-  const hrResults = {
-    calls,
-    resumes,
-    schedulingInterview,
-    dataSourcing: dataSourcingResult
-  };
+          const hrResults = {
+            calls,
+            resumes,
+            schedulingInterview,
+            dataSourcing: dataSourcingResult
+          };
 
-  const attendance = await Attendance.find({
-    employeeId: employee.employeeId,
-    createdAt: { $gte: startDate, $lte: endDate }
-  });
+          const attendance = await Attendance.find({
+            employeeId: employee.employeeId,
+            createdAt: { $gte: startDate, $lte: endDate }
+          });
 
-  const presentDays = attendance.filter(
-    (a) => a.status === "Present"
-  ).length;
+          const presentDays = attendance.filter(
+            (a) => a.status === "Present"
+          ).length;
 
-  const absentDays = attendance.filter(
-    (a) => a.status === "Absent"
-  ).length;
+          const absentDays = attendance.filter(
+            (a) => a.status === "Absent"
+          ).length;
 
-  metrics = {
-    presentDays,
-    absentDays,
-    hrGoals,
-    hrResults,
-    goalLastUpdatedAt: hrGoalDoc?.lastUpdatedAt || null,
-    goalLastUpdatedBy: hrGoalDoc?.lastUpdatedBy || null
-  };
+          metrics = {
+            presentDays,
+            absentDays,
+            hrGoals,
+            hrResults,
+            goalLastUpdatedAt: hrGoalDoc?.lastUpdatedAt || null,
+            goalLastUpdatedBy: hrGoalDoc?.lastUpdatedBy || null
+          };
 
-  score =
-    calls * 1 +
-    resumes * 3 +
-    schedulingInterview * 4 +
-    dataSourcingResult * 1 +
-    presentDays * 5 -
-    absentDays * 2;
+          score =
+            calls * 1 +
+            resumes * 3 +
+            schedulingInterview * 4 +
+            dataSourcingResult * 1 +
+            presentDays * 5 -
+            absentDays * 2;
         }
 
         // =========================
@@ -2039,25 +2110,25 @@ export const getAdminPerformanceChart = async (req, res) => {
     const { startDate } = getDateRange(type, date);
 
     const employee =
-  await EmployeeDetail.findOne({
-    userId
-  })
-    .select("role name employeeId")
-    .lean();
+      await EmployeeDetail.findOne({
+        userId
+      })
+        .select("role name employeeId")
+        .lean();
 
-if (!employee) {
-  return res.status(404).json({
-    message: "Employee not found"
-  });
-}
+    if (!employee) {
+      return res.status(404).json({
+        message: "Employee not found"
+      });
+    }
 
-const isTelecaller =
-  employee.role === "telecaller";
+    const isTelecaller =
+      employee.role === "telecaller";
 
-const revenueCreditRole =
-  isTelecaller
-    ? "telecaller"
-    : "ba";
+    const revenueCreditRole =
+      isTelecaller
+        ? "telecaller"
+        : "ba";
 
     const formatEntityResult = async (entityName, fromDate, toDate) => {
       const fromString = formatDate(fromDate);
@@ -2070,33 +2141,33 @@ const revenueCreditRole =
         });
 
         return tmcLogs.reduce(
-  (sum, item) =>
-    sum +
-    (
-      Array.isArray(item.calls)
-        ? item.calls.filter(
-            (call) => call.status
-          ).length
-        : 0
-    ),
-  0
-);
+          (sum, item) =>
+            sum +
+            (
+              Array.isArray(item.calls)
+                ? item.calls.filter(
+                  (call) => call.status
+                ).length
+                : 0
+            ),
+          0
+        );
       }
 
       if (entityName === "presentations") {
 
-  return await PresentationDetail.countDocuments({
-    userId,
+        return await PresentationDetail.countDocuments({
+          userId,
 
-    date: {
-      $gte:
-        fromString,
+          date: {
+            $gte:
+              fromString,
 
-      $lte:
-        toString
-    }
-  });
-}
+            $lte:
+              toString
+          }
+        });
+      }
 
       if (entityName === "appointmentFixing") {
         const presentationDetails = await PresentationDetail.find({
@@ -2109,95 +2180,80 @@ const revenueCreditRole =
         ).length;
       }
 
+
       if (entityName === "appointmentVisiting") {
 
-  /*
-   * Telecaller does not have
-   * Appointment Visiting.
-   */
-  if (isTelecaller) {
-    return 0;
-  }
+        return await PresentationDetail.countDocuments(
+          buildAppointmentVisitFilter({
+            userId,
+            role:
+              isTelecaller
+                ? "telecaller"
+                : "ba",
 
-  return await PresentationDetail.countDocuments({
-    $or: [
-      {
-        userId
-      },
-      {
-        visitedByBaId: userId
+            visitedDate: {
+              $gte: fromString,
+              $lte: toString
+            }
+          })
+        );
+
       }
-    ],
 
-    isVisitedAppointment: true,
-
-    visitedDate: {
-      $gte: fromString,
-      $lte: toString
-    }
-  });
-}
 
       if (entityName === "forms") {
 
-  const formsData =
-    await FormDetail.find({
+        const formsData =
+          await FormDetail.find({
 
-      ...(isTelecaller
-        ? {
-            fixedByTelecallerId:
-              userId,
+            ...(isTelecaller
+              ? {
+                fixedByTelecallerId:
+                  userId,
 
-            dealSource:
-              "telecaller"
-          }
-        : {
-            userId
-          }),
+                dealSource:
+                  "telecaller"
+              }
+              : {
+                userId
+              }),
 
-      date: {
-        $gte: fromString,
-        $lte: toString
+            date: {
+              $gte: fromString,
+              $lte: toString
+            }
+
+          });
+
+        return formsData.length;
       }
-
-    });
-
-  return formsData.length;
-}
       if (entityName === "revenue") {
 
-  return await getRevenueByPaymentDate({
+        return await getRevenueByPaymentDate({
 
-    userId,
+          userId,
 
-    startDate:
-      fromString,
+          startDate:
+            fromString,
 
-    endDate:
-      toString,
+          endDate:
+            toString,
 
-    creditRole:
-      revenueCreditRole,
+          creditRole:
+            revenueCreditRole,
 
-    useRevenueCredit:
-      true
+          useRevenueCredit:
+            true
 
-  });
-}
+        });
+      }
 
       return 0;
     };
 
     const formatEntityGoal = async (entityName, fromDate, mode) => {
-      const fromString = formatDate(fromDate);
 
-      if (
-  isTelecaller &&
-  entityName ===
-    "appointmentVisiting"
-) {
-  return 0;
-}
+      const fromString = formatDate(fromDate);
 
       const getGoalValue = (doc, entity) => {
         if (!doc) return 0;
@@ -2213,43 +2269,43 @@ const revenueCreditRole =
       };
 
       const getDailyGoalValue = (doc, entity) => {
-  if (!doc) return 0;
+        if (!doc) return 0;
 
-  if (entity === "calls") return Number(doc.dailyCallsGoal || 0);
-  if (entity === "presentations") return Number(doc.dailyPresentationsGoal || 0);
-  if (entity === "appointmentFixing") return Number(doc.appointmentFixingGoal || 0);
-  if (entity === "appointmentVisiting") return Number(doc.appointmentVisitingGoal || 0);
-  if (entity === "forms") return Number(doc.formsGoal || 0);
-  if (entity === "revenue") return Number(doc.revenueGoal || 0);
+        if (entity === "calls") return Number(doc.dailyCallsGoal || 0);
+        if (entity === "presentations") return Number(doc.dailyPresentationsGoal || 0);
+        if (entity === "appointmentFixing") return Number(doc.appointmentFixingGoal || 0);
+        if (entity === "appointmentVisiting") return Number(doc.appointmentVisitingGoal || 0);
+        if (entity === "forms") return Number(doc.formsGoal || 0);
+        if (entity === "revenue") return Number(doc.revenueGoal || 0);
 
-  return 0;
-};
+        return 0;
+      };
 
       if (mode === "weekly") {
-    const dailyGoalDoc = await GoalDetail.findOne({
-      userId,
-      date: fromString,
-      goalType: "daily"
-    });
+        const dailyGoalDoc = await GoalDetail.findOne({
+          userId,
+          date: fromString,
+          goalType: "daily"
+        });
 
-    const dailyGoal = getDailyGoalValue(dailyGoalDoc, entityName);
+        const dailyGoal = getDailyGoalValue(dailyGoalDoc, entityName);
 
-    if (dailyGoalDoc) {
-    return dailyGoal;
-    }
+        if (dailyGoalDoc) {
+          return dailyGoal;
+        }
 
-    const weekStartString = formatDate(startDate);
+        const weekStartString = formatDate(startDate);
 
-    const weeklyGoalDoc = await GoalDetail.findOne({
-      userId,
-      date: weekStartString,
-      goalType: "weekly"
-    });
+        const weeklyGoalDoc = await GoalDetail.findOne({
+          userId,
+          date: weekStartString,
+          goalType: "weekly"
+        });
 
-  const weeklyGoal = getGoalValue(weeklyGoalDoc, entityName);
+        const weeklyGoal = getGoalValue(weeklyGoalDoc, entityName);
 
-  return weeklyGoal > 0 ? Math.ceil(weeklyGoal / 6) : 0;
-}
+        return weeklyGoal > 0 ? Math.ceil(weeklyGoal / 6) : 0;
+      }
 
       if (mode === "monthly") {
         const { startDate: realWeekStart } = getDateRange("weekly", fromString);
@@ -2319,9 +2375,9 @@ const revenueCreditRole =
 
         const result = await formatEntityResult(entity, resultStart, resultEnd);
         const goalDateForChart =
-  realWeekStart < monthStart ? monthStart : realWeekStart;
+          realWeekStart < monthStart ? monthStart : realWeekStart;
 
-const goal = await formatEntityGoal(entity, goalDateForChart, "monthly");
+        const goal = await formatEntityGoal(entity, goalDateForChart, "monthly");
 
         chartData.push({
           label: `Week ${weekNumber}`,
@@ -2411,13 +2467,10 @@ export const getAdminGoalDetails = async (req, res) => {
      * All other sales goals can belong
      * to BA or Telecaller.
      */
-    const allowedRoles =
-      entity === "appointmentVisiting"
-        ? ["ba"]
-        : [
-            "ba",
-            "telecaller"
-          ];
+    const allowedRoles = [
+      "ba",
+      "telecaller"
+    ];
 
 
     const employees =
@@ -2434,8 +2487,8 @@ export const getAdminGoalDetails = async (req, res) => {
 
         ...(userId
           ? {
-              userId
-            }
+            userId
+          }
           : {})
       });
 
@@ -2462,23 +2515,12 @@ export const getAdminGoalDetails = async (req, res) => {
       });
 
 
+
     const getGoalValue = (
       goal,
       employeeRole
     ) => {
 
-      /*
-       * Telecaller has no
-       * Appointment Visiting goal.
-       */
-      if (
-        employeeRole ===
-          "telecaller" &&
-        entity ===
-          "appointmentVisiting"
-      ) {
-        return 0;
-      }
 
 
       if (type === "daily") {

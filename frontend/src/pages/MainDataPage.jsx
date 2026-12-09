@@ -157,26 +157,11 @@ const MainDataPage = () => {
       type: "number"
     },
 
-    /*
-     * Appointment Visiting belongs
-     * only to BA.
-     */
-    ...(
-      isTelecaller
-        ? []
-        : [
-          {
-            label:
-              "No of Appointments Visited",
-
-            value:
-              formData.appointmentsVisited,
-
-            type:
-              "number"
-          }
-        ]
-    ),
+    {
+      label: "No of Appointments Visited",
+      value: formData.appointmentsVisited,
+      type: "number"
+    },
 
     {
       label: "Forms",
@@ -274,7 +259,6 @@ const MainDataPage = () => {
 
         </div>
 
-
         <div className="main-data-bottom-actions">
 
           <Link
@@ -291,6 +275,5 @@ const MainDataPage = () => {
     </div>
   );
 };
-
 
 export default MainDataPage;

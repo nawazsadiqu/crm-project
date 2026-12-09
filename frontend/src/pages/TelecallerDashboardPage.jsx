@@ -19,6 +19,7 @@ const emptyMetrics = {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
 };
@@ -335,6 +336,7 @@ const TelecallerDashboardPage = () => {
     const progressItems = [
         { label: "Daily Presentations", icon: <FiFileText />, key: "presentations" },
         { label: "Daily Appointment Fixing", icon: <FiCheckCircle />, key: "appointmentFixing" },
+        { label: "Daily Appointment Visiting", icon: <FiCheckCircle />, key: "appointmentVisiting"},
         { label: "Daily Forms", icon: <FiEdit3 />, key: "forms" }
     ];
 

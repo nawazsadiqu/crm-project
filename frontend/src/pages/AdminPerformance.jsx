@@ -15,7 +15,7 @@ import {
 
 const AdminPerformance = () => {
   const [data, setData] = useState([]);
-  const [selectedEmployee, setSelectedEmployee] = useState("all");
+  const [selectedEmployee, setSelectedEmployee] = useState("all-employees");
   const [filterType, setFilterType] = useState("monthly");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(true);
@@ -45,7 +45,7 @@ const AdminPerformance = () => {
   useEffect(() => {
     if (
       selectedData &&
-      ["ba", "telecaller"].includes(selectedData.role) &&
+      ["ba", "telecaller", "sales"].includes(selectedData.role) &&
       (filterType === "weekly" || filterType === "monthly")
     ) {
       fetchChartData();
@@ -104,35 +104,28 @@ const AdminPerformance = () => {
     try {
       setChartLoading(true);
 
+
       const isAggregateSelection =
+        selectedEmployee === "all-employees" ||
         selectedEmployee === "all" ||
         selectedEmployee === "all-telecaller";
 
       if (isAggregateSelection) {
 
-        const aggregateRole =
-          selectedEmployee === "all-telecaller"
-            ? "telecaller"
-            : "ba";
+        const salesEmployees = data.filter((emp) => {
+          if (!emp.userId) return false;
 
-        const salesEmployees =
-          data.filter(
-            (emp) =>
-              emp.role === aggregateRole &&
-              emp.userId
-          );
+          if (selectedEmployee === "all-employees") {
+            return ["ba", "telecaller"].includes(emp.role);
+          }
 
-        /*
-         * Telecaller does not have
-         * Appointment Visiting.
-         */
-        if (
-          aggregateRole === "telecaller" &&
-          selectedEntity === "appointmentVisiting"
-        ) {
-          setChartData([]);
-          return;
-        }
+          if (selectedEmployee === "all-telecaller") {
+            return emp.role === "telecaller";
+          }
+
+          return emp.role === "ba";
+        });
+
 
         const responses =
           await Promise.all(
@@ -179,9 +172,56 @@ const AdminPerformance = () => {
 
         });
 
-        setChartData(
-          mergedChartData
-        );
+
+        if (
+          selectedEmployee === "all-employees" &&
+          selectedEntity === "revenue"
+        ) {
+          const payments =
+            totalAllEmployeesData.metrics.results.revenueDetails;
+
+          const companyChart = mergedChartData.map(
+            (item) => ({
+              ...item,
+
+              result: getCompanyRevenueChartResult(
+                item.label,
+                filterType,
+                date,
+                payments
+              )
+            })
+          );
+
+          // The current backend weekly chart shows
+          // Day 0 through Day 6.
+          // Include Sunday collections as Day 7.
+
+          if (
+            filterType === "weekly" &&
+            !companyChart.some(
+              (item) => item.label === "Day 7"
+            )
+          ) {
+            companyChart.push({
+              label: "Day 7",
+              goal: 0,
+
+              result: getCompanyRevenueChartResult(
+                "Day 7",
+                filterType,
+                date,
+                payments
+              )
+            });
+          }
+
+          setChartData(companyChart);
+
+        } else {
+          setChartData(mergedChartData);
+        }
+
 
         return;
       }
@@ -217,6 +257,7 @@ const AdminPerformance = () => {
       );
 
       const isAggregateSelection =
+        selectedEmployee === "all-employees" ||
         selectedEmployee === "all" ||
         selectedEmployee === "all-telecaller";
 
@@ -247,14 +288,19 @@ const AdminPerformance = () => {
        *
        * Keep aggregate views separated.
        */
+
       const finalData =
-        isAggregateSelection
+        selectedEmployee === "all-employees"
           ? responseData.filter(
             (item) =>
-              item.role ===
-              selectedData.role
+              ["ba", "telecaller"].includes(item.role)
           )
-          : responseData;
+          : isAggregateSelection
+            ? responseData.filter(
+              (item) => item.role === selectedData.role
+            )
+            : responseData;
+
 
       setGoalDetailsData(
         finalData
@@ -330,6 +376,226 @@ const AdminPerformance = () => {
       );
 
 
+  // Count each Form / Appointment document only once.
+
+  const uniqueByDocumentId = (items) => {
+    const byId = new Map();
+
+    items.forEach((item, index) => {
+      const key = item._id != null
+        ? String(item._id)
+        : `missing-id-${index}`;
+
+      if (!byId.has(key)) {
+        byId.set(key, item);
+      } else if (
+        !byId.get(key).visitingBaName &&
+        item.visitingBaName
+      ) {
+        byId.set(key, {
+          ...byId.get(key),
+          visitingBaName: item.visitingBaName
+        });
+      }
+    });
+
+    return [...byId.values()];
+  };
+
+
+  // Each real payment counts once for company revenue.
+  // BA and Telecaller credit records can represent
+  // the same payment.
+
+  const buildCompanyPaymentDetails = (employees) => {
+    const payments = new Map();
+    const countedBaCredits = new Set();
+
+    employees.forEach((employee) => {
+      const details =
+        employee.metrics?.results?.revenueDetails || [];
+
+      details.forEach((item, index) => {
+        const key =
+          item.formId && item.paymentSource && item.date
+            ? `${String(item.formId)}|${item.paymentSource}|${item.date}`
+            : item._id != null
+              ? String(item._id)
+              : `${employee.employeeId}-payment-${index}`;
+
+        // Actual payment, not employee revenue credit.
+        const gross = Number(item.actualRevenue);
+
+        if (!Number.isFinite(gross) || gross < 0) {
+          console.warn(
+            "Missing actual payment amount for",
+            key
+          );
+          return;
+        }
+
+        if (!payments.has(key)) {
+          const exGst = Number(
+            (gross / 1.18).toFixed(2)
+          );
+
+          payments.set(key, {
+            ...item,
+            _id: key,
+            actualRevenue: gross,
+            totalRevenue: gross,
+            revenue: exGst,
+            exGst,
+            profitSharing: 0,
+            creditedNames: []
+          });
+        }
+
+        const payment = payments.get(key);
+        const name =
+          employee.name || item.employeeName;
+
+        if (
+          name &&
+          !payment.creditedNames.includes(name)
+        ) {
+          payment.creditedNames.push(name);
+        }
+
+        // Keep the BA profit-sharing amount.
+        // Do not award Telecaller profit sharing.
+
+        if (employee.role === "ba") {
+          const baKey =
+            `${key}|${String(employee.userId || employee.employeeId)}`;
+
+          if (!countedBaCredits.has(baKey)) {
+            payment.profitSharing += Number(
+              item.profitSharing || 0
+            );
+
+            countedBaCredits.add(baKey);
+          }
+        }
+      });
+    });
+
+    return [...payments.values()].map(
+      ({ creditedNames, ...item }) => ({
+        ...item,
+        employeeName:
+          creditedNames.join(" / ") || "-",
+        profitSharing: Number(
+          item.profitSharing.toFixed(2)
+        )
+      })
+    );
+  };
+
+
+  // Group actual company payments into chart periods.
+
+  const getCompanyRevenueChartResult = (
+    label,
+    period,
+    selectedDate,
+    payments
+  ) => {
+    let selectedPaymentRows = [];
+
+    if (period === "weekly") {
+      const dayNumber = Number(
+        label.replace("Day ", "")
+      );
+
+      if (
+        !Number.isInteger(dayNumber) ||
+        dayNumber < 1
+      ) {
+        return 0;
+      }
+
+      const monday = new Date(
+        `${selectedDate.slice(0, 10)}T00:00:00Z`
+      );
+
+      const daysFromMonday =
+        (monday.getUTCDay() + 6) % 7;
+
+      monday.setUTCDate(
+        monday.getUTCDate() -
+        daysFromMonday +
+        dayNumber - 1
+      );
+
+      const targetDay =
+        monday.toISOString().slice(0, 10);
+
+      selectedPaymentRows = payments.filter(
+        (item) =>
+          String(item.date || "").slice(0, 10) ===
+          targetDay
+      );
+
+    } else if (period === "monthly") {
+      const weekNumber = Number(
+        label.replace("Week ", "")
+      );
+
+      if (
+        !Number.isInteger(weekNumber) ||
+        weekNumber < 1
+      ) {
+        return 0;
+      }
+
+      const monthPrefix =
+        selectedDate.slice(0, 7);
+
+      const firstDay = new Date(
+        `${monthPrefix}-01T00:00:00Z`
+      );
+
+      const firstDayOffset =
+        (firstDay.getUTCDay() + 6) % 7;
+
+      selectedPaymentRows = payments.filter(
+        (item) => {
+          const paymentDate = String(
+            item.date || ""
+          ).slice(0, 10);
+
+          if (
+            !paymentDate.startsWith(monthPrefix)
+          ) {
+            return false;
+          }
+
+          const dayOfMonth = Number(
+            paymentDate.slice(8, 10)
+          );
+
+          const paymentWeek =
+            Math.floor(
+              (dayOfMonth - 1 + firstDayOffset) / 7
+            ) + 1;
+
+          return paymentWeek === weekNumber;
+        }
+      );
+    }
+
+    return Number(
+      selectedPaymentRows.reduce(
+        (sum, item) =>
+          sum + Number(item.exGst || 0),
+        0
+      ).toFixed(2)
+    );
+  };
+
+
+
   const buildSalesAggregate = (
     employees,
     {
@@ -340,7 +606,7 @@ const AdminPerformance = () => {
   ) => {
 
     const isBa =
-      role === "ba";
+      role === "ba" || role === "sales";
 
     const goals = {
 
@@ -365,16 +631,14 @@ const AdminPerformance = () => {
           "appointmentFixing"
         ),
 
-      ...(isBa
-        ? {
-          appointmentVisiting:
-            sumSalesMetric(
-              employees,
-              "goals",
-              "appointmentVisiting"
-            )
-        }
-        : {}),
+
+      appointmentVisiting:
+        sumSalesMetric(
+          employees,
+          "goals",
+          "appointmentVisiting"
+        ),
+
 
       forms:
         sumSalesMetric(
@@ -415,16 +679,12 @@ const AdminPerformance = () => {
           "appointmentFixing"
         ),
 
-      ...(isBa
-        ? {
-          appointmentVisiting:
-            sumSalesMetric(
-              employees,
-              "results",
-              "appointmentVisiting"
-            )
-        }
-        : {}),
+      appointmentVisiting:
+        sumSalesMetric(
+          employees,
+          "results",
+          "appointmentVisiting"
+        ),
 
       forms:
         sumSalesMetric(
@@ -487,17 +747,12 @@ const AdminPerformance = () => {
             []
         ),
 
-      ...(isBa
-        ? {
-          appointmentVisitingDetails:
-            employees.flatMap(
-              (employee) =>
-                employee.metrics?.results
-                  ?.appointmentVisitingDetails ||
-                []
-            )
-        }
-        : {}),
+      appointmentVisitingDetails:
+        employees.flatMap(
+          (employee) =>
+            employee.metrics?.results
+              ?.appointmentVisitingDetails || []
+        ),
 
       formsDetails:
         employees.flatMap(
@@ -545,8 +800,8 @@ const AdminPerformance = () => {
     buildSalesAggregate(
       baEmployees,
       {
-        employeeId: "ALL",
-        name: "All Employee",
+        employeeId: "ALL-BA",
+        name: "All BA",
         role: "ba"
       }
     );
@@ -563,35 +818,86 @@ const AdminPerformance = () => {
     );
 
 
+  // =====================================
+  // ALL EMPLOYEES (BA + TELECALLER)
+  // =====================================
+
+
+  const totalAllEmployeesData = (() => {
+    const salesEmployees = [
+      ...baEmployees,
+      ...telecallerEmployees
+    ];
+
+    const aggregate = buildSalesAggregate(
+      salesEmployees,
+      {
+        employeeId: "ALL-EMP",
+        name: "All Employees",
+        role: "sales"
+      }
+    );
+
+    // One form counted once.
+
+    const uniqueForms = uniqueByDocumentId(
+      aggregate.metrics.results.formsDetails
+    );
+
+    // One physical visit counted once.
+
+    const uniqueVisits = uniqueByDocumentId(
+      aggregate.metrics.results.appointmentVisitingDetails
+    );
+
+    // One actual payment counted once.
+
+    const companyPayments =
+      buildCompanyPaymentDetails(salesEmployees);
+
+    const companyRevenue = Number(
+      companyPayments.reduce(
+        (sum, item) =>
+          sum + Number(item.exGst || 0),
+        0
+      ).toFixed(2)
+    );
+
+    return {
+      ...aggregate,
+
+      metrics: {
+        ...aggregate.metrics,
+
+        results: {
+          ...aggregate.metrics.results,
+
+          forms: uniqueForms.length,
+          formsDetails: uniqueForms,
+
+          appointmentVisiting: uniqueVisits.length,
+          appointmentVisitingDetails: uniqueVisits,
+
+          revenue: companyRevenue,
+          revenueDetails: companyPayments
+        }
+      }
+    };
+  })();
+
+
   const selectedData =
-    selectedEmployee === "all"
-      ? totalBaData
-      : selectedEmployee ===
-        "all-telecaller"
-        ? totalTelecallerData
-        : data.find(
-          (emp) =>
-            emp.employeeId ===
-            selectedEmployee
-        );
+    selectedEmployee === "all-employees"
+      ? totalAllEmployeesData
+      : selectedEmployee === "all"
+        ? totalBaData
+        : selectedEmployee === "all-telecaller"
+          ? totalTelecallerData
+          : data.find(
+            (emp) =>
+              emp.employeeId === selectedEmployee
+          );
 
-  useEffect(() => {
-
-    if (
-      selectedData?.role === "telecaller" &&
-      selectedEntity ===
-      "appointmentVisiting"
-    ) {
-      setSelectedEntity(
-        "calls"
-      );
-    }
-
-  }, [
-    selectedEmployee,
-    data,
-    selectedEntity
-  ]);
 
   const selectedActivity = activityData.find(
     (item) =>
@@ -779,6 +1085,7 @@ const AdminPerformance = () => {
         makeExcelText(item.appointmentDate),
         makeExcelText(item.date)
       ]);
+
     } else if (detailsTitle === "Appointment Visiting") {
       headers = [
         "S.No",
@@ -787,6 +1094,7 @@ const AdminPerformance = () => {
         "Contact",
         "Map Link",
         "Updated Time",
+        "Visited By BA",
         "Response",
         "Appointment Date",
         "Visited Date",
@@ -795,26 +1103,47 @@ const AdminPerformance = () => {
 
       rows = detailsData.map((item, index) => [
         index + 1,
+
         item.employeeName ||
         item.telecallerName ||
         item.baName ||
         "-",
+
         item.businessName || "-",
+
         item.contact ||
         item.contactNumber ||
         item.phoneNumber ||
         item.mobileNumber ||
         item.number ||
         "-",
-        item.mapLink || item.googleMapLink || item.locationLink || "-",
+
+        item.mapLink ||
+        item.googleMapLink ||
+        item.locationLink ||
+        "-",
+
         item.presentationUpdatedAt
-          ? makeExcelText(formatCsvDateTime(item.presentationUpdatedAt))
+          ? makeExcelText(
+            formatCsvDateTime(item.presentationUpdatedAt)
+          )
           : "-",
-        item.response || item.notes || "-",
+
+        item.visitingBaName ||
+        item.visitedByBaId?.name ||
+        item.baName ||
+        "-",
+
+        item.visitedResponse ||
+        item.response ||
+        item.notes ||
+        "-",
+
         makeExcelText(item.appointmentDate),
         makeExcelText(item.visitedDate),
         makeExcelText(item.date)
       ]);
+
     } else if (detailsTitle === "Forms" || detailsTitle === "Revenue") {
       headers = [
         "S.No",
@@ -1028,7 +1357,7 @@ const AdminPerformance = () => {
 
   const renderMonthlyFormsCalendar = () => {
     if (
-      !["ba", "telecaller"].includes(
+      !["ba", "telecaller", "sales"].includes(
         selectedData?.role
       ) ||
       filterType !== "monthly"
@@ -1205,7 +1534,7 @@ const AdminPerformance = () => {
     }
 
     if (
-      ["ba", "telecaller"].includes(
+      ["ba", "telecaller", "sales"].includes(
         selectedData.role
       )
     ) {
@@ -1633,6 +1962,7 @@ const AdminPerformance = () => {
 
                     {isAppointmentVisiting && (
                       <>
+                        <th>Visited By BA</th>
                         <th>Response</th>
                         <th>Appointment Date</th>
                         <th>Visited Date</th>
@@ -1712,18 +2042,29 @@ const AdminPerformance = () => {
                         </>
                       )}
 
+
                       {isAppointmentVisiting && (
                         <>
                           <td>
-                            {item.response ||
+                            {item.visitingBaName ||
+                              item.visitedByBaId?.name ||
+                              item.baName ||
+                              "-"}
+                          </td>
+
+                          <td>
+                            {item.visitedResponse ||
+                              item.response ||
                               item.notes ||
                               "-"}
                           </td>
+
                           <td>{item.appointmentDate || "-"}</td>
                           <td>{item.visitedDate || "-"}</td>
                           <td>{item.date || "-"}</td>
                         </>
                       )}
+
 
                       {isFormsOrRevenue && (
                         <>
@@ -1812,7 +2153,7 @@ const AdminPerformance = () => {
 
   const renderGoalsSection = () => {
     if (
-      !["ba", "telecaller"].includes(
+      !["ba", "telecaller", "sales"].includes(
         selectedData?.role
       )
     ) {
@@ -1920,7 +2261,7 @@ const AdminPerformance = () => {
 
   const renderComparisonSection = () => {
     if (
-      !["ba", "telecaller"].includes(
+      !["ba", "telecaller", "sales"].includes(
         selectedData?.role
       )
     ) {
@@ -1930,24 +2271,16 @@ const AdminPerformance = () => {
     const goals = selectedData?.metrics?.goals || {};
     const results = selectedData?.metrics?.results || {};
 
-    const comparisonFields =
-      selectedData.role ===
-        "telecaller"
-        ? [
-          "calls",
-          "presentations",
-          "appointmentFixing",
-          "forms",
-          "revenue"
-        ]
-        : [
-          "calls",
-          "presentations",
-          "appointmentFixing",
-          "appointmentVisiting",
-          "forms",
-          "revenue"
-        ];
+
+    const comparisonFields = [
+      "calls",
+      "presentations",
+      "appointmentFixing",
+      "appointmentVisiting",
+      "forms",
+      "revenue"
+    ];
+
 
     return (
       <div className="performance-goals-wrap">
@@ -2008,7 +2341,7 @@ const AdminPerformance = () => {
 
   const renderUserActivitySection = () => {
     if (
-      !["ba", "telecaller"].includes(
+      !["ba", "telecaller", "sales"].includes(
         selectedData?.role
       ) ||
       !selectedData?.userId
@@ -2079,7 +2412,7 @@ const AdminPerformance = () => {
 
   const renderChartToolbar = () => {
     if (
-      !["ba", "telecaller"].includes(
+      !["ba", "telecaller", "sales"].includes(
         selectedData?.role
       ) ||
       (
@@ -2102,11 +2435,7 @@ const AdminPerformance = () => {
             <option value="calls">Calls</option>
             <option value="presentations">Presentations</option>
             <option value="appointmentFixing">Appointment Fixing</option>
-            {selectedData?.role === "ba" && (
-              <option value="appointmentVisiting">
-                Appointment Visiting
-              </option>
-            )}
+            <option value="appointmentVisiting">Appointment Visiting</option>
             <option value="forms">Forms</option>
             <option value="revenue">Revenue</option>
           </select>
@@ -2117,7 +2446,7 @@ const AdminPerformance = () => {
 
   const renderEntityChart = () => {
     if (
-      !["ba", "telecaller"].includes(
+      !["ba", "telecaller", "sales"].includes(
         selectedData?.role
       ) ||
       (
@@ -2251,6 +2580,10 @@ const AdminPerformance = () => {
             onChange={(e) => setSelectedEmployee(e.target.value)}
             className="performance-select performance-employee-select"
           >
+            <option value="all-employees">
+              All Employees
+            </option>
+
             <option value="all">
               All BA
             </option>
@@ -2292,14 +2625,28 @@ const AdminPerformance = () => {
             <div className="performance-card-header">
               <div>
                 <h3 className="performance-employee-name">
-                  {selectedData.employeeId} - {selectedData.name.toUpperCase()}
+                  {[
+                    "all-employees",
+                    "all",
+                    "all-telecaller"
+                  ].includes(selectedEmployee)
+                    ? selectedData.name.toUpperCase()
+                    : `${selectedData.employeeId} - ${selectedData.name.toUpperCase()}`}
                 </h3>
                 <p className="performance-role-label">Employee Performance</p>
               </div>
 
+
               <span className={`performance-role-badge ${selectedData.role}`}>
-                {formatLabel(selectedData.role)}
+                {selectedEmployee === "all-employees"
+                  ? "BA + Telecaller"
+                  : selectedEmployee === "all"
+                    ? "All BA"
+                    : selectedEmployee === "all-telecaller"
+                      ? "All Telecallers"
+                      : formatLabel(selectedData.role)}
               </span>
+
             </div>
 
             {renderMetrics()}

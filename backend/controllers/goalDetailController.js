@@ -2,6 +2,7 @@ import GoalDetail from "../models/GoalDetail.js";
 import PresentationDetail from "../models/PresentationDetail.js";
 import FormDetail from "../models/FormDetail.js";
 import { getRevenueByPaymentDate } from "../utils/revenueByPaymentDate.js";
+import { buildAppointmentVisitFilter } from "../utils/appointmentVisitFilter.js";
 import Tmc from "../models/TmcLog.js";
 
 const getWeekRange = (dateString) => {
@@ -130,24 +131,16 @@ export const getGoalsAndResultsByDate = async (req, res) => {
       (item) => item.isAppointment
     ).length;
 
+
     const totalAppointmentVisiting =
-      isTelecaller
-        ? 0
-        : await PresentationDetail.countDocuments({
-          $or: [
-            {
-              userId: req.user.id
-            },
-            {
-              visitedByBaId: req.user.id
-            }
-          ],
+      await PresentationDetail.countDocuments(
+        buildAppointmentVisitFilter({
+          userId: req.user.id,
+          role: revenueCreditRole,
+          visitedDate: String(date).trim()
+        })
+      );
 
-          isVisitedAppointment: true,
-
-          visitedDate:
-            String(date).trim()
-        });
 
 
     const totalForms = forms.length;
@@ -198,31 +191,19 @@ export const getGoalsAndResultsByDate = async (req, res) => {
       (item) => item.isAppointment
     ).length;
 
-    let weeklyAppointmentVisiting = 0;
 
-    if (!isTelecaller) {
-      const weeklyVisitedAppointments =
-        await PresentationDetail.find({
-          $or: [
-            {
-              userId: req.user.id
-            },
-            {
-              visitedByBaId: req.user.id
-            }
-          ],
+    const weeklyAppointmentVisiting =
+      await PresentationDetail.countDocuments(
+        buildAppointmentVisitFilter({
+          userId: req.user.id,
+          role: revenueCreditRole,
+          visitedDate: {
+            $gte: startDate,
+            $lte: endDate
+          }
+        })
+      );
 
-          isVisitedAppointment: true
-        });
-
-      weeklyAppointmentVisiting =
-        weeklyVisitedAppointments.filter(
-          (item) =>
-            item.visitedDate &&
-            item.visitedDate >= startDate &&
-            item.visitedDate <= endDate
-        ).length;
-    }
 
     const weeklyFormsCount = weeklyForms.length;
 
@@ -273,25 +254,18 @@ export const getGoalsAndResultsByDate = async (req, res) => {
       (item) => item.isAppointment
     ).length;
 
+
     const monthlyAppointmentVisiting =
-      isTelecaller
-        ? 0
-        : await PresentationDetail.countDocuments({
-          $or: [
-            {
-              userId: req.user.id
-            },
-            {
-              visitedByBaId: req.user.id
-            }
-          ],
-
-          isVisitedAppointment: true,
-
+      await PresentationDetail.countDocuments(
+        buildAppointmentVisitFilter({
+          userId: req.user.id,
+          role: revenueCreditRole,
           visitedDate: {
             $regex: `^${monthStart}`
           }
-        });
+        })
+      );
+
 
     const monthlyFormsCount = monthlyForms.length;
 
@@ -323,11 +297,9 @@ export const getGoalsAndResultsByDate = async (req, res) => {
             : dailyGoalsData?.appointmentFixingGoal || 0,
 
         appointmentVisiting:
-          isTelecaller
-            ? 0
-            : type === "daily"
-              ? savedGoals?.appointmentVisitingGoal || 0
-              : dailyGoalsData?.appointmentVisitingGoal || 0,
+          type === "daily"
+            ? savedGoals?.appointmentVisitingGoal || 0
+            : dailyGoalsData?.appointmentVisitingGoal || 0,
 
         forms:
           type === "daily"
@@ -357,11 +329,9 @@ export const getGoalsAndResultsByDate = async (req, res) => {
             : weeklyGoalsData?.weeklyAppointmentFixingGoal || 0,
 
         appointmentVisiting:
-          isTelecaller
-            ? 0
-            : type === "weekly"
-              ? savedGoals?.weeklyAppointmentVisitingGoal || 0
-              : weeklyGoalsData?.weeklyAppointmentVisitingGoal || 0,
+          type === "weekly"
+            ? savedGoals?.weeklyAppointmentVisitingGoal || 0
+            : weeklyGoalsData?.weeklyAppointmentVisitingGoal || 0,
 
         forms:
           type === "weekly"
@@ -391,11 +361,9 @@ export const getGoalsAndResultsByDate = async (req, res) => {
             : monthlyGoalsData?.monthlyAppointmentFixingGoal || 0,
 
         appointmentVisiting:
-          isTelecaller
-            ? 0
-            : type === "monthly"
-              ? savedGoals?.monthlyAppointmentVisitingGoal || 0
-              : monthlyGoalsData?.monthlyAppointmentVisitingGoal || 0,
+          type === "monthly"
+            ? savedGoals?.monthlyAppointmentVisitingGoal || 0
+            : monthlyGoalsData?.monthlyAppointmentVisitingGoal || 0,
 
         forms:
           type === "monthly"
@@ -500,10 +468,7 @@ export const saveGoalsByDate = async (req, res) => {
       updateData.dailyCallsGoal = Number(dailyCallsGoal || 0);
       updateData.dailyPresentationsGoal = Number(dailyPresentationsGoal || 0);
       updateData.appointmentFixingGoal = Number(appointmentFixingGoal || 0);
-      updateData.appointmentVisitingGoal =
-        isTelecaller
-          ? 0
-          : Number(appointmentVisitingGoal || 0);
+      updateData.appointmentVisitingGoal = Number(appointmentVisitingGoal || 0);
       updateData.formsGoal = Number(formsGoal || 0);
       updateData.revenueGoal = Number(revenueGoal || 0);
     }
@@ -512,12 +477,7 @@ export const saveGoalsByDate = async (req, res) => {
       updateData.weeklyCallsGoal = Number(weeklyCallsGoal || 0);
       updateData.weeklyPresentationsGoal = Number(weeklyPresentationsGoal || 0);
       updateData.weeklyAppointmentFixingGoal = Number(weeklyAppointmentFixingGoal || 0);
-      updateData.weeklyAppointmentVisitingGoal =
-        isTelecaller
-          ? 0
-          : Number(
-            weeklyAppointmentVisitingGoal || 0
-          );
+      updateData.weeklyAppointmentVisitingGoal = Number(weeklyAppointmentVisitingGoal || 0);
       updateData.weeklyFormsGoal = Number(weeklyFormsGoal || 0);
       updateData.weeklyRevenueGoal = Number(weeklyRevenueGoal || 0);
     }
@@ -526,12 +486,7 @@ export const saveGoalsByDate = async (req, res) => {
       updateData.monthlyCallsGoal = Number(monthlyCallsGoal || 0);
       updateData.monthlyPresentationsGoal = Number(monthlyPresentationsGoal || 0);
       updateData.monthlyAppointmentFixingGoal = Number(monthlyAppointmentFixingGoal || 0);
-      updateData.monthlyAppointmentVisitingGoal =
-        isTelecaller
-          ? 0
-          : Number(
-            monthlyAppointmentVisitingGoal || 0
-          );
+      updateData.monthlyAppointmentVisitingGoal = Number(monthlyAppointmentVisitingGoal || 0);
       updateData.monthlyFormsGoal = Number(monthlyFormsGoal || 0);
       updateData.monthlyRevenueGoal = Number(monthlyRevenueGoal || 0);
     }

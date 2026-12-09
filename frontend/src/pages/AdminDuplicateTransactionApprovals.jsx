@@ -18,7 +18,7 @@ const AdminDuplicateTransactionApprovals = () => {
       setRequests([]);
       setMessage(
         error.response?.data?.message ||
-          "Failed to fetch form approval requests"
+        "Failed to fetch form approval requests"
       );
     } finally {
       setLoading(false);
@@ -30,29 +30,47 @@ const AdminDuplicateTransactionApprovals = () => {
   }, []);
 
   const approveRequest = async (id, closeBalance = false) => {
-  const adminComment = window.prompt(
-    closeBalance
-      ? "Enter reason for completing this payment with remaining balance approval:"
-      : "Enter approval comment, or leave blank:"
-  );
-
-  try {
-    const { data } = await api.patch(`/form-approvals/${id}/approve`, {
-      adminComment: adminComment || "",
+    const adminComment = window.prompt(
       closeBalance
-    });
+        ? "Enter reason for completing this payment with remaining balance approval:"
+        : "Enter approval comment, or leave blank:"
+    );
 
-    setMessage(data.message || "Approved successfully");
-    fetchPendingRequests();
-  } catch (error) {
-    setMessage(error.response?.data?.message || "Failed to approve request");
-  }
-};
+if (adminComment === null) {
+  return;
+}
+
+if (closeBalance && !adminComment.trim()) {
+  setMessage(
+    "Please enter a reason for closing the remaining balance."
+  );
+  return;
+}
+
+    if (adminComment === null) {
+      return;
+    }
+
+    try {
+      const { data } = await api.patch(`/form-approvals/${id}/approve`, {
+        adminComment: adminComment || "",
+        closeBalance
+      });
+
+      setMessage(data.message || "Approved successfully");
+      fetchPendingRequests();
+    } catch (error) {
+      setMessage(error.response?.data?.message || "Failed to approve request");
+    }
+  };
 
   const rejectRequest = async (id) => {
     const adminComment = window.prompt(
       "Enter rejection reason, or leave blank:"
     );
+    if (adminComment === null) {
+      return;
+    }
 
     try {
       const { data } = await api.patch(`/form-approvals/${id}/reject`, {
@@ -66,13 +84,19 @@ const AdminDuplicateTransactionApprovals = () => {
     }
   };
 
+
   const getRequestTypeLabel = (requestType) => {
+    if (requestType === "DUPLICATE_ADDITIONAL_PAYMENT") {
+      return "Shared Transaction - Additional Payment";
+    }
+
     if (requestType === "UNDERPAYMENT_ADDITIONAL_PAYMENT") {
       return "Additional Payment Balance Approval";
     }
 
-    return "Duplicate Transaction Approval";
+    return "Duplicate Transaction - New Form";
   };
+
 
   return (
     <div className="forms-page">
@@ -81,7 +105,7 @@ const AdminDuplicateTransactionApprovals = () => {
           <div>
             <h2 className="forms-title">Form Approval Requests</h2>
             <p className="forms-subtitle">
-              Review duplicate transaction and additional payment balance requests
+              Review shared transactions, additional payments and balance approvals
             </p>
           </div>
 
@@ -105,8 +129,8 @@ const AdminDuplicateTransactionApprovals = () => {
                   <th>Request Type</th>
                   <th>Reason</th>
                   <th>Transaction / Cheque</th>
-                  <th>BA Name</th>
-                  <th>BA ID</th>
+                  <th>Requested By</th>
+                  <th>Employee ID</th>
                   <th>Business</th>
                   <th>New Amount</th>
                   <th>Package Amount</th>
@@ -155,47 +179,52 @@ const AdminDuplicateTransactionApprovals = () => {
                     </td>
 
                     <td className="approval-action-cell">
-  {item.requestType === "UNDERPAYMENT_ADDITIONAL_PAYMENT" ? (
-    <div className="approval-action-group">
-      <button
-        className="approval-btn approval-btn-success"
-        onClick={() => approveRequest(item._id, false)}
-      >
-        Approve Payment Only
-      </button>
+                      {[
+                        "UNDERPAYMENT_ADDITIONAL_PAYMENT",
+                        "DUPLICATE_ADDITIONAL_PAYMENT",
+                        "DUPLICATE_TRANSACTION"
+                      ].includes(item.requestType) &&
+                        Number(item.formData?.balanceAmount || 0) > 0 ? (
+                        <div className="approval-action-group">
+                          <button
+                            className="approval-btn approval-btn-success"
+                            onClick={() => approveRequest(item._id, false)}
+                          >
+                            Approve Payment Only
+                          </button>
 
-      <button
-        className="approval-btn approval-btn-complete"
-        onClick={() => approveRequest(item._id, true)}
-      >
-        Approve & Complete
-      </button>
+                          <button
+                            className="approval-btn approval-btn-complete"
+                            onClick={() => approveRequest(item._id, true)}
+                          >
+                            Approve & Complete
+                          </button>
 
-      <button
-        className="approval-btn approval-btn-reject"
-        onClick={() => rejectRequest(item._id)}
-      >
-        Reject
-      </button>
-    </div>
-  ) : (
-    <div className="approval-action-group">
-      <button
-        className="approval-btn approval-btn-success"
-        onClick={() => approveRequest(item._id, false)}
-      >
-        Approve
-      </button>
+                          <button
+                            className="approval-btn approval-btn-reject"
+                            onClick={() => rejectRequest(item._id)}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="approval-action-group">
+                          <button
+                            className="approval-btn approval-btn-success"
+                            onClick={() => approveRequest(item._id, false)}
+                          >
+                            Approve
+                          </button>
 
-      <button
-        className="approval-btn approval-btn-reject"
-        onClick={() => rejectRequest(item._id)}
-      >
-        Reject
-      </button>
-    </div>
-  )}
-</td>
+                          <button
+                            className="approval-btn approval-btn-reject"
+                            onClick={() => rejectRequest(item._id)}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

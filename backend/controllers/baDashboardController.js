@@ -2,7 +2,7 @@ import TmcLog from "../models/TmcLog.js";
 import GoalDetail from "../models/GoalDetail.js";
 import FormDetail from "../models/FormDetail.js";
 import PresentationDetail from "../models/PresentationDetail.js";
-import { getRevenueByPaymentDate } from "../utils/revenueByPaymentDate.js";
+import { getRevenueBreakupByPaymentDate } from "../utils/revenueByPaymentDate.js";
 
 const getTodayIST = () => {
   return new Intl.DateTimeFormat("en-CA", {
@@ -116,10 +116,42 @@ export const getBaDashboardSummary = async (req, res) => {
 
     const monthlyForms = monthlyFormsData.length;
 
-    const monthlyRevenue = await getRevenueByPaymentDate({
+
+    const revenueBreakup =
+      await getRevenueBreakupByPaymentDate({
         userId,
-        monthPrefix: currentMonth
-    });
+        monthPrefix: currentMonth,
+        creditRole: "ba",
+        useRevenueCredit: true
+      });
+
+    const ownPayments = revenueBreakup.details.filter(
+      (item) => item.dealSource !== "telecaller"
+    );
+
+    const telecallerPayments = revenueBreakup.details.filter(
+      (item) => item.dealSource === "telecaller"
+    );
+
+    const sumExGst = (items) =>
+      Number(
+        items.reduce(
+          (sum, item) => sum + Number(item.exGst || 0),
+          0
+        ).toFixed(2)
+      );
+
+    const monthlyOwnRevenue = sumExGst(ownPayments);
+
+    const monthlyTelecallerRevenue =
+      sumExGst(telecallerPayments);
+
+    const monthlyRevenue =
+      Number(revenueBreakup.exGst || 0);
+
+    const monthlyProfitSharing =
+      Number(revenueBreakup.profitSharing || 0);
+
 
     res.status(200).json({
       success: true,
@@ -136,6 +168,7 @@ export const getBaDashboardSummary = async (req, res) => {
         monthlyRevenueGoal: Number(monthlyGoalDoc?.monthlyRevenueGoal || 0)
       },
 
+
       results: {
         dailyCalls,
         dailyPresentations,
@@ -143,8 +176,13 @@ export const getBaDashboardSummary = async (req, res) => {
         dailyForms,
 
         monthlyForms,
-        monthlyRevenue
+        monthlyRevenue,
+
+        monthlyOwnRevenue,
+        monthlyTelecallerRevenue,
+        monthlyProfitSharing
       }
+
     });
   } catch (error) {
     console.error("getBaDashboardSummary error:", error);

@@ -43,7 +43,8 @@ const GoalDonutCard = ({
   value,
   goal,
   prefix = "",
-  suffix = ""
+  suffix = "",
+  breakdownRows = []
 }) => {
   const safeValue = Number(value || 0);
   const safeGoal = Number(goal || 0);
@@ -54,32 +55,32 @@ const GoalDonutCard = ({
   const progressAngle = (percentage / 100) * 360;
 
   const getProgressGradient = (percent) => {
-  if (percent < 40) {
-    return {
-      start: "#dc2626",
-      end: "#fca5a5"
-    };
-  }
+    if (percent < 40) {
+      return {
+        start: "#dc2626",
+        end: "#fca5a5"
+      };
+    }
 
-  if (percent < 60) {
-    return {
-      start: "#f97316",
-      end: "#fdba74"
-    };
-  }
+    if (percent < 60) {
+      return {
+        start: "#f97316",
+        end: "#fdba74"
+      };
+    }
 
-  if (percent < 80) {
-    return {
-      start: "#2563eb",
-      end: "#7dd3fc"
-    };
-  }
+    if (percent < 80) {
+      return {
+        start: "#2563eb",
+        end: "#7dd3fc"
+      };
+    }
 
-  return {
-    start: "#16a34a",
-    end: "#86efac"
+    return {
+      start: "#16a34a",
+      end: "#86efac"
+    };
   };
-};
 
   const gradient = getProgressGradient(percentage);
 
@@ -115,8 +116,8 @@ const GoalDonutCard = ({
       </div>
 
       <div className="ba-goal-message" style={{ borderColor: gradient.start }}>
-  <span style={{ color: gradient.start }}>{motivationText}</span>
-</div>
+        <span style={{ color: gradient.start }}>{motivationText}</span>
+      </div>
 
       <div className="ba-goal-stats">
         <div className="ba-goal-stat-row">
@@ -145,6 +146,26 @@ const GoalDonutCard = ({
             {suffix}
           </strong>
         </div>
+
+        {breakdownRows.map((entry) => (
+          <div
+            className="ba-goal-stat-row"
+            key={entry.label}
+          >
+            <span>{entry.label}</span>
+
+            <strong>
+              ₹{Number(entry.value || 0).toLocaleString(
+                "en-IN",
+                {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                }
+              )}
+            </strong>
+          </div>
+        ))}
+
       </div>
     </div>
   );
@@ -215,72 +236,72 @@ const FrontendPage = () => {
   const [reminderCount, setReminderCount] = useState(0);
 
   const [dashboardData, setDashboardData] = useState({
-  goals: {
-    dailyCallGoal: 0,
-    dailyPresentationGoal: 0,
-    dailyAppointmentGoal: 0,
-    dailyFormsGoal: 0,
-    monthlyFormsGoal: 0,
-    monthlyRevenueGoal: 0
-  },
-  results: {
-    dailyCalls: 0,
-    dailyPresentations: 0,
-    dailyAppointments: 0,
-    dailyForms: 0,
-    monthlyForms: 0,
-    monthlyRevenue: 0
-  }
-});
+    goals: {
+      dailyCallGoal: 0,
+      dailyPresentationGoal: 0,
+      dailyAppointmentGoal: 0,
+      dailyFormsGoal: 0,
+      monthlyFormsGoal: 0,
+      monthlyRevenueGoal: 0
+    },
+    results: {
+      dailyCalls: 0,
+      dailyPresentations: 0,
+      dailyAppointments: 0,
+      dailyForms: 0,
+      monthlyForms: 0,
+      monthlyRevenue: 0
+    }
+  });
 
-const [reminderData, setReminderData] = useState({
-  date: "",
-  appointments: [],
-  callbackAppointments: [],
-  callbackPresentations: []
-});
+  const [reminderData, setReminderData] = useState({
+    date: "",
+    appointments: [],
+    callbackAppointments: [],
+    callbackPresentations: []
+  });
 
-const [showReminderPanel, setShowReminderPanel] = useState(false);
-const [clearedReminderIds, setClearedReminderIds] = useState([]);
+  const [showReminderPanel, setShowReminderPanel] = useState(false);
+  const [clearedReminderIds, setClearedReminderIds] = useState([]);
 
   useEffect(() => {
-  const fetchUnread = async () => {
-    try {
-      const { data } = await api.get("/ba-updates/unread-count");
-      setUpdatesUnreadCount(Number(data.unreadCount || 0));
-    } catch {
-      setUpdatesUnreadCount(0);
-    }
-  };
+    const fetchUnread = async () => {
+      try {
+        const { data } = await api.get("/ba-updates/unread-count");
+        setUpdatesUnreadCount(Number(data.unreadCount || 0));
+      } catch {
+        setUpdatesUnreadCount(0);
+      }
+    };
 
-  
 
-  const fetchDashboardData = async () => {
-    try {
-      const { data } = await api.get("/ba-dashboard/summary");
 
-      setDashboardData({
-        goals: data.goals || {},
-        results: data.results || {}
-      });
-    } catch (error) {
-      console.error("Dashboard data error:", error);
-    }
-  };
+    const fetchDashboardData = async () => {
+      try {
+        const { data } = await api.get("/ba-dashboard/summary");
 
-  fetchUnread();
-  fetchDashboardData();
-}, []);
+        setDashboardData({
+          goals: data.goals || {},
+          results: data.results || {}
+        });
+      } catch (error) {
+        console.error("Dashboard data error:", error);
+      }
+    };
 
-useEffect(() => {
-  fetchTodayReminders();
+    fetchUnread();
+    fetchDashboardData();
+  }, []);
 
-  const reminderTimer = setInterval(() => {
+  useEffect(() => {
     fetchTodayReminders();
-  }, 60000);
 
-  return () => clearInterval(reminderTimer);
-}, []);
+    const reminderTimer = setInterval(() => {
+      fetchTodayReminders();
+    }, 60000);
+
+    return () => clearInterval(reminderTimer);
+  }, []);
 
   const today = new Date().toLocaleDateString("en-IN", {
     weekday: "long",
@@ -299,226 +320,241 @@ useEffect(() => {
   const dailyCallGoal = Number(dashboardData.goals.dailyCallGoal || 0);
   const dailyCallResult = Number(dashboardData.results.dailyCalls || 0);
 
-const dailyPresentationGoal = Number(
-  dashboardData.goals.dailyPresentationGoal || 0
-);
-const dailyPresentationResult = Number(
-  dashboardData.results.dailyPresentations || 0
-);
+  const dailyPresentationGoal = Number(
+    dashboardData.goals.dailyPresentationGoal || 0
+  );
+  const dailyPresentationResult = Number(
+    dashboardData.results.dailyPresentations || 0
+  );
 
-const dailyAppointmentGoal = Number(
-  dashboardData.goals.dailyAppointmentGoal || 0
-);
-const dailyAppointmentResult = Number(
-  dashboardData.results.dailyAppointments || 0
-);
+  const dailyAppointmentGoal = Number(
+    dashboardData.goals.dailyAppointmentGoal || 0
+  );
+  const dailyAppointmentResult = Number(
+    dashboardData.results.dailyAppointments || 0
+  );
 
-const dailyFormsGoal = Number(dashboardData.goals.dailyFormsGoal || 0);
-const dailyFormsResult = Number(dashboardData.results.dailyForms || 0);
+  const dailyFormsGoal = Number(dashboardData.goals.dailyFormsGoal || 0);
+  const dailyFormsResult = Number(dashboardData.results.dailyForms || 0);
 
-const monthlyFormsGoal = Number(dashboardData.goals.monthlyFormsGoal || 0);
-const monthlyFormsResult = Number(dashboardData.results.monthlyForms || 0);
+  const monthlyFormsGoal = Number(dashboardData.goals.monthlyFormsGoal || 0);
+  const monthlyFormsResult = Number(dashboardData.results.monthlyForms || 0);
 
-const monthlyRevenueGoal = Number(
-  dashboardData.goals.monthlyRevenueGoal || 0
-);
-const monthlyRevenueResult = Number(
-  dashboardData.results.monthlyRevenue || 0
-);
+  const monthlyRevenueGoal = Number(
+    dashboardData.goals.monthlyRevenueGoal || 0
+  );
+  const monthlyRevenueResult = Number(
+    dashboardData.results.monthlyRevenue || 0
+  );
 
   const presentationProgress = useMemo(() => {
-  return dailyPresentationGoal > 0
-    ? Math.min((dailyPresentationResult / dailyPresentationGoal) * 100, 100)
-    : 0;
-}, [dailyPresentationGoal, dailyPresentationResult]);
+    return dailyPresentationGoal > 0
+      ? Math.min((dailyPresentationResult / dailyPresentationGoal) * 100, 100)
+      : 0;
+  }, [dailyPresentationGoal, dailyPresentationResult]);
 
-const appointmentProgress = useMemo(() => {
-  return dailyAppointmentGoal > 0
-    ? Math.min((dailyAppointmentResult / dailyAppointmentGoal) * 100, 100)
-    : 0;
-}, [dailyAppointmentGoal, dailyAppointmentResult]);
+  const appointmentProgress = useMemo(() => {
+    return dailyAppointmentGoal > 0
+      ? Math.min((dailyAppointmentResult / dailyAppointmentGoal) * 100, 100)
+      : 0;
+  }, [dailyAppointmentGoal, dailyAppointmentResult]);
 
-const formsProgress = useMemo(() => {
-  return dailyFormsGoal > 0
-    ? Math.min((dailyFormsResult / dailyFormsGoal) * 100, 100)
-    : 0;
-}, [dailyFormsGoal, dailyFormsResult]);
+  const formsProgress = useMemo(() => {
+    return dailyFormsGoal > 0
+      ? Math.min((dailyFormsResult / dailyFormsGoal) * 100, 100)
+      : 0;
+  }, [dailyFormsGoal, dailyFormsResult]);
 
-const presentationTheme = getProgressTheme(presentationProgress);
-const appointmentTheme = getProgressTheme(appointmentProgress);
-const formsTheme = getProgressTheme(formsProgress);
+  const presentationTheme = getProgressTheme(presentationProgress);
+  const appointmentTheme = getProgressTheme(appointmentProgress);
+  const formsTheme = getProgressTheme(formsProgress);
 
-const getTodayIST = () => {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date());
-};
+  const getTodayIST = () => {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+  };
 
-const getReminderStorageKey = (dateValue) => {
-  return `baDashboardClearedReminders-${dateValue || getTodayIST()}`;
-};
+  const getReminderStorageKey = (dateValue) => {
+    return `baDashboardClearedReminders-${dateValue || getTodayIST()}`;
+  };
 
-const getStoredClearedReminderIds = (dateValue) => {
-  try {
-    return JSON.parse(
-      localStorage.getItem(getReminderStorageKey(dateValue)) || "[]"
+  const getStoredClearedReminderIds = (dateValue) => {
+    try {
+      return JSON.parse(
+        localStorage.getItem(getReminderStorageKey(dateValue)) || "[]"
+      );
+    } catch {
+      return [];
+    }
+  };
+
+  const fetchTodayReminders = async () => {
+    try {
+      const { data } = await api.get("/ba-reminders/today");
+
+      const reminderDate = data.date || getTodayIST();
+
+      setReminderData({
+        date: reminderDate,
+
+        appointments: Array.isArray(data.appointments)
+          ? data.appointments
+          : [],
+
+        callbackAppointments: Array.isArray(data.callbackAppointments)
+          ? data.callbackAppointments
+          : [],
+
+        callbackPresentations: Array.isArray(data.callbackPresentations)
+          ? data.callbackPresentations
+          : []
+      });
+
+      setClearedReminderIds(getStoredClearedReminderIds(reminderDate));
+    } catch (error) {
+      console.error("Reminder fetch error:", error);
+      setReminderData({
+        date: getTodayIST(),
+        appointments: [],
+        callbackAppointments: [],
+        callbackPresentations: []
+      });
+    }
+  };
+
+  const allTodayReminders = [
+    ...reminderData.appointments.map(
+      (item) => ({
+        ...item,
+
+        reminderTypeLabel:
+          "Appointment",
+
+        reminderDateLabel:
+          item.appointmentDate,
+
+        reminderTimeLabel:
+          item.appointmentTime,
+
+        reminderPageType:
+          "appointment"
+      })
+    ),
+
+    ...reminderData.callbackAppointments.map(
+      (item) => ({
+        ...item,
+
+        reminderTypeLabel:
+          "Callback Appointment",
+
+        reminderDateLabel:
+          item.callbackDate,
+
+        reminderTimeLabel:
+          item.callbackTime,
+
+        reminderPageType:
+          "callback"
+      })
+    ),
+
+    ...reminderData.callbackPresentations.map(
+      (item) => ({
+        ...item,
+
+        reminderTypeLabel:
+          "Callback Presentation",
+
+        reminderDateLabel:
+          item.callbackDate,
+
+        reminderTimeLabel:
+          item.callbackTime,
+
+        reminderPageType:
+          "callback-presentation"
+      })
+    )
+  ];
+
+  const visibleTodayReminders = allTodayReminders.filter(
+    (item) => !clearedReminderIds.includes(item.reminderId)
+  );
+
+  const handleClearReminder = (reminderId) => {
+    const updatedIds = Array.from(
+      new Set([...clearedReminderIds, reminderId])
     );
-  } catch {
-    return [];
-  }
-};
 
-const fetchTodayReminders = async () => {
-  try {
-    const { data } = await api.get("/ba-reminders/today");
+    localStorage.setItem(
+      getReminderStorageKey(reminderData.date),
+      JSON.stringify(updatedIds)
+    );
 
-    const reminderDate = data.date || getTodayIST();
+    setClearedReminderIds(updatedIds);
+    window.dispatchEvent(
+      new Event("ba-reminders-updated")
+    );
+  };
 
-    setReminderData({
-      date: reminderDate,
+  const handleClearAllReminders = () => {
+    const allIds = allTodayReminders.map((item) => item.reminderId);
 
-      appointments: Array.isArray(data.appointments)
-        ? data.appointments
-        : [],
+    localStorage.setItem(
+      getReminderStorageKey(reminderData.date),
+      JSON.stringify(allIds)
+    );
 
-      callbackAppointments: Array.isArray(data.callbackAppointments)
-        ? data.callbackAppointments
-        : [],
+    setClearedReminderIds(allIds);
+  };
 
-      callbackPresentations: Array.isArray(data.callbackPresentations)
-        ? data.callbackPresentations
-        : []
-    });
+  const handleReminderGoToTmc = (item) => {
+    setShowReminderPanel(false);
 
-    setClearedReminderIds(getStoredClearedReminderIds(reminderDate));
-  } catch (error) {
-    console.error("Reminder fetch error:", error);
-    setReminderData({
-      date: getTodayIST(),
-      appointments: [],
-      callbackAppointments: [],
-      callbackPresentations: []
-    });
-  }
-};
+    if (item.reminderPageType === "appointment") {
+      navigate("/ba/tmc", {
+        state: {
+          callingData: {
+            businessName: item.businessName || "",
+            mapLink: item.mapLink || "",
+            contactNumber: item.contact || "",
+            mobileNumber: item.contact || ""
+          },
 
-const allTodayReminders = [
-  ...reminderData.appointments.map(
-    (item) => ({
-      ...item,
+          returnTo: "/ba"
+        }
+      });
 
-      reminderTypeLabel:
-        "Appointment",
+      return;
+    }
 
-      reminderDateLabel:
-        item.appointmentDate,
+    if (
+      item.reminderPageType ===
+      "callback-presentation"
+    ) {
+      navigate("/ba/tmc", {
+        state: {
+          callbackPresentation: {
+            businessName: item.businessName || "",
+            mapLink: item.mapLink || "",
+            contactNumber: item.contact || ""
+          },
 
-      reminderTimeLabel:
-        item.appointmentTime,
+          returnTo: "/ba"
+        }
+      });
 
-      reminderPageType:
-        "appointment"
-    })
-  ),
+      return;
+    }
 
-  ...reminderData.callbackAppointments.map(
-    (item) => ({
-      ...item,
-
-      reminderTypeLabel:
-        "Callback Appointment",
-
-      reminderDateLabel:
-        item.callbackDate,
-
-      reminderTimeLabel:
-        item.callbackTime,
-
-      reminderPageType:
-        "callback"
-    })
-  ),
-
-  ...reminderData.callbackPresentations.map(
-    (item) => ({
-      ...item,
-
-      reminderTypeLabel:
-        "Callback Presentation",
-
-      reminderDateLabel:
-        item.callbackDate,
-
-      reminderTimeLabel:
-        item.callbackTime,
-
-      reminderPageType:
-        "callback-presentation"
-    })
-  )
-];
-
-const visibleTodayReminders = allTodayReminders.filter(
-  (item) => !clearedReminderIds.includes(item.reminderId)
-);
-
-const handleClearReminder = (reminderId) => {
-  const updatedIds = Array.from(
-    new Set([...clearedReminderIds, reminderId])
-  );
-
-  localStorage.setItem(
-    getReminderStorageKey(reminderData.date),
-    JSON.stringify(updatedIds)
-  );
-
-  setClearedReminderIds(updatedIds);
-  window.dispatchEvent(
-  new Event("ba-reminders-updated")
-);
-};
-
-const handleClearAllReminders = () => {
-  const allIds = allTodayReminders.map((item) => item.reminderId);
-
-  localStorage.setItem(
-    getReminderStorageKey(reminderData.date),
-    JSON.stringify(allIds)
-  );
-
-  setClearedReminderIds(allIds);
-};
-
-const handleReminderGoToTmc = (item) => {
-  setShowReminderPanel(false);
-
-  if (item.reminderPageType === "appointment") {
     navigate("/ba/tmc", {
       state: {
-        callingData: {
-          businessName: item.businessName || "",
-          mapLink: item.mapLink || "",
-          contactNumber: item.contact || "",
-          mobileNumber: item.contact || ""
-        },
-
-        returnTo: "/ba"
-      }
-    });
-
-    return;
-  }
-
-  if (
-    item.reminderPageType ===
-    "callback-presentation"
-  ) {
-    navigate("/ba/tmc", {
-      state: {
-        callbackPresentation: {
+        callbackAppointment: {
           businessName: item.businessName || "",
           mapLink: item.mapLink || "",
           contactNumber: item.contact || ""
@@ -527,22 +563,7 @@ const handleReminderGoToTmc = (item) => {
         returnTo: "/ba"
       }
     });
-
-    return;
-  }
-
-  navigate("/ba/tmc", {
-    state: {
-      callbackAppointment: {
-        businessName: item.businessName || "",
-        mapLink: item.mapLink || "",
-        contactNumber: item.contact || ""
-      },
-
-      returnTo: "/ba"
-    }
-  });
-};
+  };
 
   return (
     <div className="ba-dashboard-page">
@@ -557,116 +578,116 @@ const handleReminderGoToTmc = (item) => {
 
         <div className="ba-dashboard-hero-right">
           <div className="ba-dashboard-hero-actions">
-  <div className="ba-reminder-wrap">
-    <button
-      type="button"
-      className="ba-reminder-bell"
-      onClick={() => setShowReminderPanel((prev) => !prev)}
-    >
-      <FiBell />
-
-      {visibleTodayReminders.length > 0 && (
-        <span className="ba-reminder-count">
-          {visibleTodayReminders.length}
-        </span>
-      )}
-    </button>
-
-    {showReminderPanel && (
-      <div className="ba-reminder-panel">
-        <div className="ba-reminder-panel-head">
-          <div>
-            <strong>Today&apos;s Reminders</strong>
-            <span>{reminderData.date || getTodayIST()}</span>
-          </div>
-
-          {visibleTodayReminders.length > 0 && (
-            <button type="button" onClick={handleClearAllReminders}>
-              Clear All
-            </button>
-          )}
-        </div>
-
-        {visibleTodayReminders.length === 0 ? (
-          <p className="ba-reminder-empty">
-            No appointments, callback appointments or callback presentations for today.
-          </p>
-        ) : (
-          <div className="ba-reminder-list">
-            {visibleTodayReminders.map((item) => (
-              <div
-                key={item.reminderId}
-                className={`ba-reminder-item ${item.type}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleReminderGoToTmc(item)}
-                onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleReminderGoToTmc(item);
-                }
-                }}
+            <div className="ba-reminder-wrap">
+              <button
+                type="button"
+                className="ba-reminder-bell"
+                onClick={() => setShowReminderPanel((prev) => !prev)}
               >
-                <div className="ba-reminder-content">
-                  <span className="ba-reminder-type">
-                    {item.reminderTypeLabel}
+                <FiBell />
+
+                {visibleTodayReminders.length > 0 && (
+                  <span className="ba-reminder-count">
+                    {visibleTodayReminders.length}
                   </span>
+                )}
+              </button>
 
-                  <strong>{item.businessName || "-"}</strong>
+              {showReminderPanel && (
+                <div className="ba-reminder-panel">
+                  <div className="ba-reminder-panel-head">
+                    <div>
+                      <strong>Today&apos;s Reminders</strong>
+                      <span>{reminderData.date || getTodayIST()}</span>
+                    </div>
 
-                  <p>
-  {item.status || "-"}
-</p>
+                    {visibleTodayReminders.length > 0 && (
+                      <button type="button" onClick={handleClearAllReminders}>
+                        Clear All
+                      </button>
+                    )}
+                  </div>
 
-<p>
-  Date:{" "}
-  {item.reminderDateLabel ||
-    "-"}
-</p>
+                  {visibleTodayReminders.length === 0 ? (
+                    <p className="ba-reminder-empty">
+                      No appointments, callback appointments or callback presentations for today.
+                    </p>
+                  ) : (
+                    <div className="ba-reminder-list">
+                      {visibleTodayReminders.map((item) => (
+                        <div
+                          key={item.reminderId}
+                          className={`ba-reminder-item ${item.type}`}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleReminderGoToTmc(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              handleReminderGoToTmc(item);
+                            }
+                          }}
+                        >
+                          <div className="ba-reminder-content">
+                            <span className="ba-reminder-type">
+                              {item.reminderTypeLabel}
+                            </span>
 
-<p>
-  Time:{" "}
-  {formatReminderTime(
-    item.reminderTimeLabel
-  )}
-</p>
+                            <strong>{item.businessName || "-"}</strong>
 
-                  <p>Contact: {item.contact || "-"}</p>
+                            <p>
+                              {item.status || "-"}
+                            </p>
 
-                  {item.mapLink && (
-                    <a
-                      href={item.mapLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Open Map
-                    </a>
+                            <p>
+                              Date:{" "}
+                              {item.reminderDateLabel ||
+                                "-"}
+                            </p>
+
+                            <p>
+                              Time:{" "}
+                              {formatReminderTime(
+                                item.reminderTimeLabel
+                              )}
+                            </p>
+
+                            <p>Contact: {item.contact || "-"}</p>
+
+                            {item.mapLink && (
+                              <a
+                                href={item.mapLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                Open Map
+                              </a>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            className="ba-reminder-clear-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleClearReminder(item.reminderId);
+                            }}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
+              )}
+            </div>
 
-                <button
-                  type="button"
-                  className="ba-reminder-clear-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleClearReminder(item.reminderId);
-                  }}
-                >
-                  Clear
-                </button>
-              </div>
-            ))}
+            <Link to="/ba/tmc" className="ba-dashboard-start-btn">
+              Start Working
+              <FiArrowRight />
+            </Link>
           </div>
-        )}
-      </div>
-    )}
-  </div>
-
-  <Link to="/ba/tmc" className="ba-dashboard-start-btn">
-    Start Working
-    <FiArrowRight />
-  </Link>
-</div>
         </div>
       </section>
 
@@ -730,75 +751,75 @@ const handleReminderGoToTmc = (item) => {
               <div className="ba-progress-top">
                 <div className="ba-progress-title-wrap">
                   <FiFileText />
-                <div>
-                  <strong>Daily Presentations</strong>
-                  <span>{dailyPresentationResult} / {dailyPresentationGoal}</span>
+                  <div>
+                    <strong>Daily Presentations</strong>
+                    <span>{dailyPresentationResult} / {dailyPresentationGoal}</span>
+                  </div>
                 </div>
-              </div>
                 <b style={{ color: presentationTheme.color }}>
                   {Math.round(presentationProgress)}%
                 </b>
-            </div>
+              </div>
 
-            <div className="ba-progress-bar">
-            <div
-              className="ba-progress-fill"
-              style={{
-              width: `${presentationProgress}%`,
-              background: presentationTheme.bar
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="ba-progress-block">
-          <div className="ba-progress-top">
-            <div className="ba-progress-title-wrap">
-              <FiCheckCircle />
-              <div>
-                <strong>Daily Appointments</strong>
-                <span>{dailyAppointmentResult} / {dailyAppointmentGoal}</span>
+              <div className="ba-progress-bar">
+                <div
+                  className="ba-progress-fill"
+                  style={{
+                    width: `${presentationProgress}%`,
+                    background: presentationTheme.bar
+                  }}
+                />
               </div>
             </div>
-              <b style={{ color: appointmentTheme.color }}>{Math.round(appointmentProgress)}%</b>
-          </div>
 
-          <div className="ba-progress-bar">
-            <div
-              className="ba-progress-fill"
-              style={{
-                width: `${appointmentProgress}%`,
-                background: appointmentTheme.bar
-              }}
-            />
-          </div>
-        </div>
+            <div className="ba-progress-block">
+              <div className="ba-progress-top">
+                <div className="ba-progress-title-wrap">
+                  <FiCheckCircle />
+                  <div>
+                    <strong>Daily Appointments</strong>
+                    <span>{dailyAppointmentResult} / {dailyAppointmentGoal}</span>
+                  </div>
+                </div>
+                <b style={{ color: appointmentTheme.color }}>{Math.round(appointmentProgress)}%</b>
+              </div>
 
-        <div className="ba-progress-block">
-          <div className="ba-progress-top">
-            <div className="ba-progress-title-wrap">
-              <FiEdit />
-              <div>
-                <strong>Daily Forms</strong>
-                <span>{dailyFormsResult} / {dailyFormsGoal}</span>
+              <div className="ba-progress-bar">
+                <div
+                  className="ba-progress-fill"
+                  style={{
+                    width: `${appointmentProgress}%`,
+                    background: appointmentTheme.bar
+                  }}
+                />
               </div>
             </div>
-              <b style={{ color: formsTheme.color }}>
-                {Math.round(formsProgress)}%
-              </b>
-          </div>
 
-          <div className="ba-progress-bar">
-          <div
-            className="ba-progress-fill"
-            style={{
-              width: `${formsProgress}%`,
-              background: formsTheme.bar
-            }}
-          />
-        </div>
-      </div>
-    </div>
+            <div className="ba-progress-block">
+              <div className="ba-progress-top">
+                <div className="ba-progress-title-wrap">
+                  <FiEdit />
+                  <div>
+                    <strong>Daily Forms</strong>
+                    <span>{dailyFormsResult} / {dailyFormsGoal}</span>
+                  </div>
+                </div>
+                <b style={{ color: formsTheme.color }}>
+                  {Math.round(formsProgress)}%
+                </b>
+              </div>
+
+              <div className="ba-progress-bar">
+                <div
+                  className="ba-progress-fill"
+                  style={{
+                    width: `${formsProgress}%`,
+                    background: formsTheme.bar
+                  }}
+                />
+              </div>
+            </div>
+          </div>
 
           <div className="ba-insight-strip">
             <FiTrendingUp />
@@ -816,13 +837,32 @@ const handleReminderGoToTmc = (item) => {
           goal={dailyCallGoal}
         />
 
+
         <GoalDonutCard
           title="Monthly Revenue Goal vs Result"
-          subtitle="Current month revenue comparison"
+          subtitle="Current month BA revenue performance"
           value={monthlyRevenueResult}
           goal={monthlyRevenueGoal}
           prefix="₹"
+          breakdownRows={[
+            {
+              label: "Own BA Revenue (Ex-GST)",
+              value:
+                dashboardData.results.monthlyOwnRevenue
+            },
+            {
+              label: "Telecaller Appointment Revenue (50%)",
+              value:
+                dashboardData.results.monthlyTelecallerRevenue
+            },
+            {
+              label: "Total BA Profit Sharing",
+              value:
+                dashboardData.results.monthlyProfitSharing
+            }
+          ]}
         />
+
       </section>
     </div>
   );

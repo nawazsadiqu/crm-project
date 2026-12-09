@@ -6,7 +6,8 @@ const formApprovalRequestSchema = new mongoose.Schema(
       type: String,
       enum: [
         "DUPLICATE_TRANSACTION",
-        "UNDERPAYMENT_ADDITIONAL_PAYMENT"
+        "UNDERPAYMENT_ADDITIONAL_PAYMENT",
+        "DUPLICATE_ADDITIONAL_PAYMENT"
       ],
       default: "DUPLICATE_TRANSACTION"
     },

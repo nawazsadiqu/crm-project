@@ -1468,9 +1468,9 @@ const AppointmentsPage = () => {
               <button
                 type="button"
                 className={`appointments-week-tab ${activeTab ===
-                    "all"
-                    ? "active"
-                    : ""
+                  "all"
+                  ? "active"
+                  : ""
                   }`}
                 onClick={() =>
                   setActiveTab(
@@ -1493,9 +1493,9 @@ const AppointmentsPage = () => {
                     }
                     type="button"
                     className={`appointments-week-tab ${activeTab ===
-                        week.key
-                        ? "active"
-                        : ""
+                      week.key
+                      ? "active"
+                      : ""
                       }`}
                     onClick={() =>
                       setActiveTab(
@@ -1659,7 +1659,10 @@ const AppointmentsPage = () => {
                   </th>
 
                   {isTelecaller && (
-                    <th>BA Visit Notes</th>
+                    <>
+                      <th>BA Visit Notes</th>
+                      <th>Visited By BA</th>
+                    </>
                   )}
 
                   <th>
@@ -1894,11 +1897,19 @@ const AppointmentsPage = () => {
 
                       </td>
 
+
                       {isTelecaller && (
-                        <td>
-                          {item.visitedResponse || "-"}
-                        </td>
+                        <>
+                          <td>{item.visitedResponse || "-"}</td>
+
+                          <td>
+                            {item.isVisitedAppointment
+                              ? item.visitedByBaId?.name || "BA Name Unavailable"
+                              : "-"}
+                          </td>
+                        </>
                       )}
+
 
 
                       {/* RESPONSE */}
@@ -1948,8 +1959,8 @@ const AppointmentsPage = () => {
 
                           <span
                             className={`status-pill ${item.isVisitedAppointment
-                                ? "appointment-fixed"
-                                : ""
+                              ? "appointment-fixed"
+                              : ""
                               }`}
                           >
 

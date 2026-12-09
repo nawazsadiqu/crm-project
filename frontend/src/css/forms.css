@@ -1276,3 +1276,107 @@
   }
 
 }
+
+
+/* BA FORMS - COMBINED REVENUE SUMMARY */
+
+.ba-forms-credit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.ba-forms-credit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.ba-forms-credit-card span {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ba-forms-credit-card strong {
+  font-size: 23px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ba-forms-credit-card small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* TELECALLER FORMS SECTION */
+
+.ba-tc-forms-section {
+  margin-top: 24px;
+}
+
+.ba-tc-form-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding: 18px;
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.ba-tc-form-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ba-tc-form-details span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ba-tc-form-details strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.ba-tc-payment-details,
+.ba-tc-readonly-note {
+  grid-column: 1 / -1;
+}
+
+.ba-tc-payment-details p {
+  font-size: 13px;
+  color: #334155;
+  margin: 5px 0;
+}
+
+.ba-tc-readonly-note {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .ba-forms-credit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ba-tc-form-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ba-forms-credit-grid,
+  .ba-tc-form-details {
+    grid-template-columns: 1fr;
+  }
+}

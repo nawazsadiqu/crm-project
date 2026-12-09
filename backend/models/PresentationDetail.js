@@ -47,6 +47,22 @@ const presentationDetailSchema = new mongoose.Schema(
       default: null
     },
 
+    adminNoNeed: {
+  type: Boolean,
+  default: false
+},
+
+adminNoNeedAt: {
+  type: Date,
+  default: null
+},
+
+adminNoNeedBy: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null
+},
+
     assignmentStatus: {
       type: String,
       enum: [

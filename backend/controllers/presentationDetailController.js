@@ -2,6 +2,7 @@ import PresentationDetail from "../models/PresentationDetail.js";
 import FormDetail from "../models/FormDetail.js";
 import User from "../models/User.js";
 import EmployeeDetail from "../models/EmployeeDetail.js";
+import { buildAppointmentVisitFilter } from "../utils/appointmentVisitFilter.js";
 
 export const getPresentationDetailByDate = async (req, res) => {
   try {
@@ -275,14 +276,14 @@ export const getAppointmentsByDate = async (req, res) => {
     }
 
     const records =
-      await PresentationDetail.find(
-        query
-      ).sort({
-        date: -1,
-        appointmentDate: 1,
-        appointmentTime: 1,
-        createdAt: -1
-      });
+      await PresentationDetail.find(query)
+        .populate("visitedByBaId", "name")
+        .sort({
+          date: -1,
+          appointmentDate: 1,
+          appointmentTime: 1,
+          createdAt: -1
+        });
 
     res.status(200).json(
       records
@@ -507,10 +508,13 @@ export const getVisitedAppointmentsByDate = async (
   try {
     const { month } = req.query;
 
-    const query = {
+    const query = buildAppointmentVisitFilter({
       userId: req.user.id,
-      isVisitedAppointment: true
-    };
+      role:
+        req.user.role === "telecaller"
+          ? "telecaller"
+          : "ba"
+    });
 
     if (month) {
       query.visitedDate = {
@@ -518,11 +522,16 @@ export const getVisitedAppointmentsByDate = async (
       };
     }
 
+
     const records =
-      await PresentationDetail.find(query).sort({
-        visitedDate: -1,
-        createdAt: -1
-      });
+      await PresentationDetail.find(query)
+        .populate("visitedByBaId", "name")
+        .populate("telecallerId", "name")
+        .sort({
+          visitedDate: -1,
+          createdAt: -1
+        });
+
 
     /*
       Get all appointment IDs currently
@@ -847,57 +856,56 @@ export const updateVisitedResponse = async (req, res) => {
   }
 };
 
-export const markVisitedAppointmentNotInterested =
-  async (req, res) => {
-    try {
-      const { id } = req.params;
+export const markVisitedAppointmentNotInterested = async (req, res) => {
+  try {
+    const { id } = req.params;
 
-      const updatedRecord =
-        await PresentationDetail.findOneAndUpdate(
-          {
-            _id: id,
-            userId: req.user.id,
-            fixedByRole: { $ne: "telecaller" },
-            isVisitedAppointment: true
-          },
-          {
-            isVisitedNotInterested: true,
-            visitedRejectionReason:
-              "Not Interested",
-            visitedRejectedAt: new Date(),
-            presentationUpdatedAt:
-              new Date()
-          },
-          {
-            new: true
-          }
-        );
-
-      if (!updatedRecord) {
-        return res.status(404).json({
-          message:
-            "Visited appointment not found"
-        });
-      }
-
-      res.status(200).json({
-        message:
-          "Visited appointment marked as Not Interested",
-        data: updatedRecord
-      });
-    } catch (error) {
-      console.error(
-        "markVisitedAppointmentNotInterested error:",
-        error
+    const updatedRecord =
+      await PresentationDetail.findOneAndUpdate(
+        {
+          _id: id,
+          userId: req.user.id,
+          fixedByRole: { $ne: "telecaller" },
+          isVisitedAppointment: true
+        },
+        {
+          isVisitedNotInterested: true,
+          visitedRejectionReason:
+            "Not Interested",
+          visitedRejectedAt: new Date(),
+          presentationUpdatedAt:
+            new Date()
+        },
+        {
+          new: true
+        }
       );
 
-      res.status(500).json({
+    if (!updatedRecord) {
+      return res.status(404).json({
         message:
-          error.message ||
-          "Failed to mark visited appointment as Not Interested"
+          "Visited appointment not found"
       });
     }
-  };
+
+    res.status(200).json({
+      message:
+        "Visited appointment marked as Not Interested",
+      data: updatedRecord
+    });
+  } catch (error) {
+    console.error(
+      "markVisitedAppointmentNotInterested error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to mark visited appointment as Not Interested"
+    });
+  }
+};
 
 export const updateAppointmentResponse = async (req, res) => {
   try {
@@ -1039,243 +1047,306 @@ export const markCallbackAppointmentNotInterested = async (
   }
 };
 
-export const getTelecallerAppointmentsForAdmin =
-  async (req, res) => {
-    try {
-      const records =
-        await PresentationDetail.find({
-          fixedByRole: "telecaller",
-          status: "Appointment Fixed",
-          isAppointment: true
-        })
-          .populate(
-            "telecallerId",
-            "name email role telecallerCategory"
-          )
-          .populate(
-            "assignedBaId",
-            "name email role"
-          )
-          .populate(
-            "assignedByAdminId",
-            "name email role"
-          )
-          .sort({
-            appointmentDate: 1,
-            appointmentTime: 1,
-            createdAt: -1
-          });
-
-      res.status(200).json(records);
-    } catch (error) {
-      console.error(
-        "getTelecallerAppointmentsForAdmin error:",
-        error
-      );
-
-      res.status(500).json({
-        message:
-          error.message ||
-          "Failed to fetch Telecaller appointments"
-      });
-    }
-  };
-
-
-export const assignTelecallerAppointmentToBa =
-  async (req, res) => {
-    try {
-      const { id } = req.params;
-
-      const {
-        assignedBaId
-      } = req.body;
-
-      if (!assignedBaId) {
-        return res.status(400).json({
-          message:
-            "BA selection is required"
-        });
-      }
-
-      /*
-        ROLE must come from User.role.
-        Position is completely ignored.
-      */
-      const baUser =
-        await User.findOne({
-          _id: assignedBaId,
-          role: "ba"
-        }).select(
-          "_id name email role"
-        );
-
-      if (!baUser) {
-        return res.status(400).json({
-          message:
-            "Selected user is not a BA"
-        });
-      }
-
-      /*
-        Employee status decides whether
-        this BA is currently active.
-      */
-      const activeBaEmployee =
-        await EmployeeDetail.findOne({
-          userId: baUser._id,
-
-          $or: [
-            {
-              status: "active"
-            },
-            {
-              status: "Active"
-            },
-            {
-              status: ""
-            },
-            {
-              status: {
-                $exists: false
-              }
-            }
-          ]
-        });
-
-      if (!activeBaEmployee) {
-        return res.status(400).json({
-          message:
-            "Selected BA is inactive"
-        });
-      }
-
-      const updatedRecord =
-        await PresentationDetail.findOneAndUpdate(
-          {
-            _id: id,
-            fixedByRole:
-              "telecaller",
-            status:
-              "Appointment Fixed",
-            isAppointment: true,
-            tcAppointmentStatus: {
-              $in: [
-                "",
-                "PENDING_ASSIGNMENT",
-                "ASSIGNED",
-                "NOT_VISITED"
-              ]
-            }
-          },
-          {
-            assignedBaId:
-              baUser._id,
-
-            assignedByAdminId:
-              req.user.id,
-
-            assignedAt:
-              new Date(),
-
-            assignmentStatus:
-              "ASSIGNED",
-
-            tcAppointmentStatus:
-              "ASSIGNED",
-
-            presentationUpdatedAt:
-              new Date()
-          },
-          {
-            new: true
-          }
+export const getTelecallerAppointmentsForAdmin = async (req, res) => {
+  try {
+    const records =
+      await PresentationDetail.find({
+        fixedByRole: "telecaller",
+        status: "Appointment Fixed",
+        isAppointment: true
+      })
+        .populate(
+          "telecallerId",
+          "name email role telecallerCategory"
         )
-          .populate(
-            "telecallerId",
-            "name email role telecallerCategory"
-          )
-          .populate(
-            "assignedBaId",
-            "name email role"
-          );
-
-      if (!updatedRecord) {
-        return res.status(404).json({
-          message:
-            "Telecaller appointment not found"
+        .populate(
+          "assignedBaId",
+          "name email role"
+        )
+        .populate(
+          "assignedByAdminId",
+          "name email role"
+        )
+        .sort({
+          appointmentDate: 1,
+          appointmentTime: 1,
+          createdAt: -1
         });
-      }
 
-      res.status(200).json({
-        message:
-          "BA assigned successfully",
-        data:
-          updatedRecord
-      });
-    } catch (error) {
-      console.error(
-        "assignTelecallerAppointmentToBa error:",
-        error
-      );
+    res.status(200).json(records);
+  } catch (error) {
+    console.error(
+      "getTelecallerAppointmentsForAdmin error:",
+      error
+    );
 
-      res.status(500).json({
-        message:
-          error.message ||
-          "Failed to assign BA"
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to fetch Telecaller appointments"
+    });
+  }
+};
+
+export const setTelecallerAppointmentNoNeed = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { archived } = req.body;
+
+    if (typeof archived !== "boolean") {
+      return res.status(400).json({
+        message: "archived must be true or false"
       });
     }
-  };
 
-export const getAssignedTelecallerAppointmentsForBa =
-  async (req, res) => {
-    try {
-      const records =
-        await PresentationDetail.find({
-          fixedByRole: "telecaller",
+    const appointment = await PresentationDetail.findOne({
+      _id: id,
+      fixedByRole: "telecaller",
+      status: "Appointment Fixed",
+      isAppointment: true
+    });
 
+    if (!appointment) {
+      return res.status(404).json({
+        message: "Telecaller appointment not found"
+      });
+    }
+
+    const finalizedStatuses = [
+      "VISITED",
+      "DEAL_CLOSED",
+      "NOT_INTERESTED",
+      "FORM_COMPLETED"
+    ];
+
+    if (
+      archived &&
+      (
+        appointment.isVisitedAppointment ||
+        finalizedStatuses.includes(
+          appointment.tcAppointmentStatus
+        )
+      )
+    ) {
+      return res.status(409).json({
+        message:
+          "Visited or finalized appointments cannot be moved to No Need."
+      });
+    }
+
+    appointment.adminNoNeed = archived;
+    appointment.adminNoNeedAt = archived ? new Date() : null;
+    appointment.adminNoNeedBy = archived ? req.user.id : null;
+
+    await appointment.save();
+
+    return res.status(200).json({
+      message: archived
+        ? "Appointment moved to No Need list"
+        : "Appointment restored successfully",
+      data: appointment
+    });
+  } catch (error) {
+    console.error("setTelecallerAppointmentNoNeed error:", error);
+
+    return res.status(500).json({
+      message: error.message
+    });
+  }
+};
+
+export const assignTelecallerAppointmentToBa = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      assignedBaId
+    } = req.body;
+
+    if (!assignedBaId) {
+      return res.status(400).json({
+        message:
+          "BA selection is required"
+      });
+    }
+
+    /*
+      ROLE must come from User.role.
+      Position is completely ignored.
+    */
+    const baUser =
+      await User.findOne({
+        _id: assignedBaId,
+        role: "ba"
+      }).select(
+        "_id name email role"
+      );
+
+    if (!baUser) {
+      return res.status(400).json({
+        message:
+          "Selected user is not a BA"
+      });
+    }
+
+    /*
+      Employee status decides whether
+      this BA is currently active.
+    */
+    const activeBaEmployee =
+      await EmployeeDetail.findOne({
+        userId: baUser._id,
+
+        $or: [
+          {
+            status: "active"
+          },
+          {
+            status: "Active"
+          },
+          {
+            status: ""
+          },
+          {
+            status: {
+              $exists: false
+            }
+          }
+        ]
+      });
+
+    if (!activeBaEmployee) {
+      return res.status(400).json({
+        message:
+          "Selected BA is inactive"
+      });
+    }
+
+    const updatedRecord =
+      await PresentationDetail.findOneAndUpdate(
+        {
+          _id: id,
+          fixedByRole:
+            "telecaller",
+          status:
+            "Appointment Fixed",
+          isAppointment: true,
+          tcAppointmentStatus: {
+            $in: [
+              "",
+              "PENDING_ASSIGNMENT",
+              "ASSIGNED",
+              "NOT_VISITED"
+            ]
+          }
+        },
+        {
           assignedBaId:
+            baUser._id,
+
+          assignedByAdminId:
             req.user.id,
+
+          assignedAt:
+            new Date(),
 
           assignmentStatus:
             "ASSIGNED",
 
-          status:
-            "Appointment Fixed",
+          tcAppointmentStatus:
+            "ASSIGNED",
 
-          isAppointment: true
-        })
-          .populate(
-            "telecallerId",
-            "name email telecallerCategory"
-          )
-          .populate(
-            "assignedBaId",
-            "name email"
-          )
-          .sort({
-            appointmentDate: 1,
-            appointmentTime: 1,
-            createdAt: -1
-          });
+          presentationUpdatedAt:
+            new Date()
+        },
+        {
+          new: true
+        }
+      )
+        .populate(
+          "telecallerId",
+          "name email role telecallerCategory"
+        )
+        .populate(
+          "assignedBaId",
+          "name email role"
+        );
 
-      res.status(200).json(
-        records
-      );
-    } catch (error) {
-      console.error(
-        "getAssignedTelecallerAppointmentsForBa error:",
-        error
-      );
-
-      res.status(500).json({
+    if (!updatedRecord) {
+      return res.status(404).json({
         message:
-          error.message ||
-          "Failed to fetch assigned Telecaller appointments"
+          "Telecaller appointment not found"
       });
     }
-  };
 
+    res.status(200).json({
+      message:
+        "BA assigned successfully",
+      data:
+        updatedRecord
+    });
+  } catch (error) {
+    console.error(
+      "assignTelecallerAppointmentToBa error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to assign BA"
+    });
+  }
+};
+
+export const getAssignedTelecallerAppointmentsForBa = async (req, res) => {
+  try {
+    const records =
+      await PresentationDetail.find({
+        fixedByRole: "telecaller",
+
+        assignedBaId:
+          req.user.id,
+
+        assignmentStatus:
+          "ASSIGNED",
+
+        status:
+          "Appointment Fixed",
+
+        isAppointment: true,
+        adminNoNeed: { $ne: true }
+      })
+        .populate(
+          "telecallerId",
+          "name email telecallerCategory"
+        )
+        .populate(
+          "assignedBaId",
+          "name email"
+        )
+        .sort({
+          appointmentDate: 1,
+          appointmentTime: 1,
+          createdAt: -1
+        });
+
+    res.status(200).json(
+      records
+    );
+  } catch (error) {
+    console.error(
+      "getAssignedTelecallerAppointmentsForBa error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to fetch assigned Telecaller appointments"
+    });
+  }
+};
 
 export const updateTelecallerAppointmentVisitStatus = async (req, res) => {
   try {
@@ -1376,76 +1447,73 @@ export const updateTelecallerAppointmentVisitStatus = async (req, res) => {
   }
 };
 
+export const updateTelecallerAppointmentVisitedResponse = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { visitedResponse } = req.body;
 
-export const updateTelecallerAppointmentVisitedResponse =
-  async (req, res) => {
-    try {
-      const { id } = req.params;
-      const { visitedResponse } = req.body;
-
-      if (
-        typeof visitedResponse !== "string" ||
-        visitedResponse.length > 1500
-      ) {
-        return res.status(400).json({
-          message:
-            "Visit notes must be text of at most 1500 characters"
-        });
-      }
-
-      const updatedRecord =
-        await PresentationDetail.findOneAndUpdate(
-          {
-            _id: id,
-            fixedByRole: "telecaller",
-            assignedBaId: req.user.id,
-            assignmentStatus: "ASSIGNED",
-
-            tcAppointmentStatus: {
-              $in: [
-                "ASSIGNED",
-                "NOT_VISITED",
-                "VISITED",
-                "DEAL_CLOSED",
-                "NOT_INTERESTED",
-                "FORM_COMPLETED"
-              ]
-            }
-          },
-          {
-            $set: {
-              visitedResponse: visitedResponse.trim(),
-              presentationUpdatedAt: new Date()
-            }
-          },
-          { new: true }
-        );
-
-      if (!updatedRecord) {
-        return res.status(409).json({
-          message:
-            "Appointment not found or you are not its assigned BA"
-        });
-      }
-
-      res.status(200).json({
-        message: "BA visit notes saved successfully",
-        data: updatedRecord
-      });
-    } catch (error) {
-      console.error(
-        "updateTelecallerAppointmentVisitedResponse error:",
-        error
-      );
-
-      res.status(500).json({
+    if (
+      typeof visitedResponse !== "string" ||
+      visitedResponse.length > 1500
+    ) {
+      return res.status(400).json({
         message:
-          error.message ||
-          "Failed to save BA visit notes"
+          "Visit notes must be text of at most 1500 characters"
       });
     }
-  };
 
+    const updatedRecord =
+      await PresentationDetail.findOneAndUpdate(
+        {
+          _id: id,
+          fixedByRole: "telecaller",
+          assignedBaId: req.user.id,
+          assignmentStatus: "ASSIGNED",
+
+          tcAppointmentStatus: {
+            $in: [
+              "ASSIGNED",
+              "NOT_VISITED",
+              "VISITED",
+              "DEAL_CLOSED",
+              "NOT_INTERESTED",
+              "FORM_COMPLETED"
+            ]
+          }
+        },
+        {
+          $set: {
+            visitedResponse: visitedResponse.trim(),
+            presentationUpdatedAt: new Date()
+          }
+        },
+        { new: true }
+      );
+
+    if (!updatedRecord) {
+      return res.status(409).json({
+        message:
+          "Appointment not found or you are not its assigned BA"
+      });
+    }
+
+    res.status(200).json({
+      message: "BA visit notes saved successfully",
+      data: updatedRecord
+    });
+  } catch (error) {
+    console.error(
+      "updateTelecallerAppointmentVisitedResponse error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to save BA visit notes"
+    });
+  }
+};
 
 export const reopenTelecallerAppointment = async (req, res) => {
   try {
@@ -1559,223 +1627,218 @@ export const reopenTelecallerAppointment = async (req, res) => {
   }
 };
 
+export const markTelecallerAppointmentDealClosed = async (req, res) => {
+  try {
+    const { id } = req.params;
 
+    const updatedRecord =
+      await PresentationDetail.findOneAndUpdate(
+        {
+          _id: id,
 
-export const markTelecallerAppointmentDealClosed =
-  async (req, res) => {
-    try {
-      const { id } = req.params;
-
-      const updatedRecord =
-        await PresentationDetail.findOneAndUpdate(
-          {
-            _id: id,
-
-            fixedByRole:
-              "telecaller",
-
-            assignedBaId:
-              req.user.id,
-
-            assignmentStatus:
-              "ASSIGNED",
-
-            status:
-              "Appointment Fixed",
-
-            isVisitedAppointment:
-              true,
-
-            tcAppointmentStatus:
-              "VISITED"
-          },
-          {
-            dealClosedByBaId:
-              req.user.id,
-
-            dealClosedAt:
-              new Date(),
-
-            tcAppointmentStatus:
-              "DEAL_CLOSED",
-
-            presentationUpdatedAt:
-              new Date()
-          },
-          {
-            new: true
-          }
-        )
-          .populate(
-            "telecallerId",
-            "name email telecallerCategory"
-          )
-          .populate(
-            "assignedBaId",
-            "name email"
-          );
-
-      if (!updatedRecord) {
-        return res
-          .status(404)
-          .json({
-            message:
-              "Visited Telecaller appointment not found or not assigned to you"
-          });
-      }
-
-      res.status(200).json({
-        message:
-          "Deal closed successfully",
-
-        data:
-          updatedRecord
-      });
-    } catch (error) {
-      console.error(
-        "markTelecallerAppointmentDealClosed error:",
-        error
-      );
-
-      res.status(500).json({
-        message:
-          error.message ||
-          "Failed to close deal"
-      });
-    }
-  };
-
-export const markTelecallerAppointmentNotInterested =
-  async (req, res) => {
-    try {
-      const { id } = req.params;
-
-      const updatedRecord =
-        await PresentationDetail.findOneAndUpdate(
-          {
-            _id: id,
-
-            fixedByRole:
-              "telecaller",
-
-            assignedBaId:
-              req.user.id,
-
-            assignmentStatus:
-              "ASSIGNED",
-
-            status:
-              "Appointment Fixed",
-
-            isVisitedAppointment:
-              true,
-
-            tcAppointmentStatus:
-              "VISITED"
-          },
-          {
-            isVisitedNotInterested:
-              true,
-
-            visitedRejectionReason:
-              "Not Interested",
-
-            visitedRejectedAt:
-              new Date(),
-
-            tcAppointmentStatus:
-              "NOT_INTERESTED",
-
-            presentationUpdatedAt:
-              new Date()
-          },
-          {
-            new: true
-          }
-        )
-          .populate(
-            "telecallerId",
-            "name email telecallerCategory"
-          )
-          .populate(
-            "assignedBaId",
-            "name email"
-          );
-
-      if (!updatedRecord) {
-        return res
-          .status(404)
-          .json({
-            message:
-              "Visited Telecaller appointment not found or not assigned to you"
-          });
-      }
-
-      res.status(200).json({
-        message:
-          "Appointment marked as Not Interested",
-
-        data:
-          updatedRecord
-      });
-    } catch (error) {
-      console.error(
-        "markTelecallerAppointmentNotInterested error:",
-        error
-      );
-
-      res.status(500).json({
-        message:
-          error.message ||
-          "Failed to mark appointment as Not Interested"
-      });
-    }
-  };
-
-export const getTelecallerClosedDealsPendingForm =
-  async (req, res) => {
-    try {
-      const records =
-        await PresentationDetail.find({
           fixedByRole:
             "telecaller",
 
-          telecallerId:
+          assignedBaId:
             req.user.id,
+
+          assignmentStatus:
+            "ASSIGNED",
+
+          status:
+            "Appointment Fixed",
+
+          isVisitedAppointment:
+            true,
+
+          tcAppointmentStatus:
+            "VISITED"
+        },
+        {
+          dealClosedByBaId:
+            req.user.id,
+
+          dealClosedAt:
+            new Date(),
 
           tcAppointmentStatus:
             "DEAL_CLOSED",
 
-          dealClosedByBaId: {
-            $ne: null
-          }
-        })
-          .populate(
-            "assignedBaId",
-            "name email"
-          )
-          .populate(
-            "dealClosedByBaId",
-            "name email"
-          )
-          .sort({
-            dealClosedAt: -1,
-            createdAt: -1
-          });
+          presentationUpdatedAt:
+            new Date()
+        },
+        {
+          new: true
+        }
+      )
+        .populate(
+          "telecallerId",
+          "name email telecallerCategory"
+        )
+        .populate(
+          "assignedBaId",
+          "name email"
+        );
 
-      res.status(200).json(
-        records
-      );
-    } catch (error) {
-      console.error(
-        "getTelecallerClosedDealsPendingForm error:",
-        error
-      );
-
-      res.status(500).json({
-        message:
-          error.message ||
-          "Failed to fetch closed deals"
-      });
+    if (!updatedRecord) {
+      return res
+        .status(404)
+        .json({
+          message:
+            "Visited Telecaller appointment not found or not assigned to you"
+        });
     }
-  };
+
+    res.status(200).json({
+      message:
+        "Deal closed successfully",
+
+      data:
+        updatedRecord
+    });
+  } catch (error) {
+    console.error(
+      "markTelecallerAppointmentDealClosed error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to close deal"
+    });
+  }
+};
+
+export const markTelecallerAppointmentNotInterested = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const updatedRecord =
+      await PresentationDetail.findOneAndUpdate(
+        {
+          _id: id,
+
+          fixedByRole:
+            "telecaller",
+
+          assignedBaId:
+            req.user.id,
+
+          assignmentStatus:
+            "ASSIGNED",
+
+          status:
+            "Appointment Fixed",
+
+          isVisitedAppointment:
+            true,
+
+          tcAppointmentStatus:
+            "VISITED"
+        },
+        {
+          isVisitedNotInterested:
+            true,
+
+          visitedRejectionReason:
+            "Not Interested",
+
+          visitedRejectedAt:
+            new Date(),
+
+          tcAppointmentStatus:
+            "NOT_INTERESTED",
+
+          presentationUpdatedAt:
+            new Date()
+        },
+        {
+          new: true
+        }
+      )
+        .populate(
+          "telecallerId",
+          "name email telecallerCategory"
+        )
+        .populate(
+          "assignedBaId",
+          "name email"
+        );
+
+    if (!updatedRecord) {
+      return res
+        .status(404)
+        .json({
+          message:
+            "Visited Telecaller appointment not found or not assigned to you"
+        });
+    }
+
+    res.status(200).json({
+      message:
+        "Appointment marked as Not Interested",
+
+      data:
+        updatedRecord
+    });
+  } catch (error) {
+    console.error(
+      "markTelecallerAppointmentNotInterested error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to mark appointment as Not Interested"
+    });
+  }
+};
+
+export const getTelecallerClosedDealsPendingForm = async (req, res) => {
+  try {
+    const records =
+      await PresentationDetail.find({
+        fixedByRole:
+          "telecaller",
+
+        telecallerId:
+          req.user.id,
+
+        tcAppointmentStatus:
+          "DEAL_CLOSED",
+
+        dealClosedByBaId: {
+          $ne: null
+        }
+      })
+        .populate(
+          "assignedBaId",
+          "name email"
+        )
+        .populate(
+          "dealClosedByBaId",
+          "name email"
+        )
+        .sort({
+          dealClosedAt: -1,
+          createdAt: -1
+        });
+
+    res.status(200).json(
+      records
+    );
+  } catch (error) {
+    console.error(
+      "getTelecallerClosedDealsPendingForm error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        error.message ||
+        "Failed to fetch closed deals"
+    });
+  }
+};

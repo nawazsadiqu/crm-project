@@ -1,6 +1,7 @@
 import express from "express";
 import FormApprovalRequest from "../models/FormApprovalRequest.js";
 import FormDetail from "../models/FormDetail.js";
+import PresentationDetail from "../models/PresentationDetail.js";
 import sendEmail from "../utils/sendEmail.js";
 import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 
@@ -77,14 +78,14 @@ Business Name: ${newRecord.businessName}
 Owner Name: ${newRecord.fullName || "N/A"}
 Services Opted: ${serviceList}
 Selected Package Amount: ₹${Number(newRecord.packageAmount || newRecord.revenue || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Payment Received Now: ₹${Number(newRecord.amountReceivedNow || newRecord.revenue || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Balance Amount: ₹${Number(newRecord.balanceAmount || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Payment Status: ${newRecord.paymentStatus || "Paid"}
 
 ${timelineSection}If you have any queries, feel free to connect with us.
@@ -139,17 +140,17 @@ Owner Name: ${updatedRecord.fullName || "N/A"}
 Services Opted: ${serviceList}
 
 Package Amount: ₹${Number(packageAmountNumber || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Payment Received Now: ₹${Number(additionalAmount || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Total Received Amount: ₹${Number(newTotalReceived || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Balance Amount: ₹${Number(balanceAmount || 0).toLocaleString("en-IN", {
-  maximumFractionDigits: 0
-})}
+    maximumFractionDigits: 0
+  })}
 Payment Status: ${paymentStatus}
 Transaction ID / Cheque Number: ${transactionValue}
 Payment Date: ${paymentDate || "N/A"}
@@ -212,10 +213,28 @@ router.patch(
       const requestType =
         approvalRequest.requestType || "DUPLICATE_TRANSACTION";
 
+
+      const requestedCloseBalance =
+        req.body.closeBalance === true;
+
+      const adminComment =
+        String(req.body.adminComment || "").trim();
+
+      if (requestedCloseBalance && !adminComment) {
+        return res.status(400).json({
+          message:
+            "A reason is required to close the remaining balance."
+        });
+      }
+
+
       // =====================================
       // ADDITIONAL PAYMENT UNDERPAYMENT APPROVAL
       // =====================================
-      if (requestType === "UNDERPAYMENT_ADDITIONAL_PAYMENT") {
+      if (
+        requestType === "UNDERPAYMENT_ADDITIONAL_PAYMENT" ||
+        requestType === "DUPLICATE_ADDITIONAL_PAYMENT"
+      ) {
         const formData = approvalRequest.formData || {};
 
         const existingRecord = await FormDetail.findById(
@@ -245,17 +264,40 @@ router.patch(
           });
         }
 
+
+        const normalizedTransaction =
+          transactionValue.toUpperCase();
+
+        const transactionAlreadyOnThisForm =
+          String(
+            existingRecord.transactionIdOrChequeNumber || ""
+          ).trim().toUpperCase() === normalizedTransaction ||
+          (existingRecord.paymentHistory || []).some(
+            (payment) =>
+              String(
+                payment.transactionIdOrChequeNumber || ""
+              ).trim().toUpperCase() === normalizedTransaction
+          );
+
+        if (transactionAlreadyOnThisForm) {
+          return res.status(409).json({
+            message:
+              "This transaction has already been recorded against this form. Approval cannot add it again."
+          });
+        }
+
+
         const packageAmountNumber = Number(
           formData.packageAmount ||
-            existingRecord.packageAmount ||
-            existingRecord.revenue ||
-            0
+          existingRecord.packageAmount ||
+          existingRecord.revenue ||
+          0
         );
 
         const alreadyReceived = Number(
           existingRecord.totalReceivedAmount ||
-            existingRecord.revenue ||
-            0
+          existingRecord.revenue ||
+          0
         );
 
         const newTotalReceived = alreadyReceived + additionalAmount;
@@ -268,19 +310,21 @@ router.patch(
         }
 
         const balanceAmount = Number(
-  Math.max(packageAmountNumber - newTotalReceived, 0).toFixed(2)
-);
+          Math.max(packageAmountNumber - newTotalReceived, 0).toFixed(2)
+        );
 
-const closeBalance = Boolean(req.body.closeBalance);
+        const closeBalance =
+          requestedCloseBalance && balanceAmount > 0;
 
-const finalBalanceAmount = closeBalance ? 0 : balanceAmount;
 
-const paymentStatus =
-  closeBalance || finalBalanceAmount === 0 ? "Paid" : "Partially Paid";
+        const finalBalanceAmount = closeBalance ? 0 : balanceAmount;
 
-const balanceClosedAmount = closeBalance ? balanceAmount : 0;
+        const paymentStatus =
+          closeBalance || finalBalanceAmount === 0 ? "Paid" : "Partially Paid";
 
-const totalExGst = Number((newTotalReceived / 1.18).toFixed(2));
+        const balanceClosedAmount = closeBalance ? balanceAmount : 0;
+
+        const totalExGst = Number((newTotalReceived / 1.18).toFixed(2));
 
         const mergedGoogleServices = mergeUnique(
           existingRecord.googleServices || [],
@@ -296,16 +340,39 @@ const totalExGst = Number((newTotalReceived / 1.18).toFixed(2));
             : []
         );
 
-        let totalProfitSharing = 0;
 
-        if (
+        const isTelecallerDeal =
+          existingRecord.dealSource === "telecaller";
+
+        const baRevenueCredit = Number(
+          (
+            isTelecallerDeal
+              ? existingRecord.closedByBaId
+                ? newTotalReceived * 0.5
+                : 0
+              : newTotalReceived
+          ).toFixed(2)
+        );
+
+        const telecallerRevenueCredit =
+          isTelecallerDeal ? newTotalReceived : 0;
+
+        const baCreditedExGst = Number(
+          (baRevenueCredit / 1.18).toFixed(2)
+        );
+
+        const isGoogleService =
           existingRecord.serviceCategory === "googleServices" ||
-          formData.serviceCategory === "googleServices"
-        ) {
-          totalProfitSharing = Number((totalExGst * 0.3).toFixed(2));
-        } else {
-          totalProfitSharing = Number((totalExGst * 0.15).toFixed(2));
-        }
+          formData.serviceCategory === "googleServices" ||
+          mergedGoogleServices.length > 0;
+
+        const totalProfitSharing = Number(
+          (
+            baCreditedExGst *
+            (isGoogleService ? 0.30 : 0.20)
+          ).toFixed(2)
+        );
+
 
         const paymentEntry = {
           paymentDate: formData.date || "",
@@ -333,18 +400,22 @@ const totalExGst = Number((newTotalReceived / 1.18).toFixed(2));
               revenue: newTotalReceived,
               exGst: totalExGst,
               profitSharing: totalProfitSharing,
+
+              baRevenueCredit,
+              telecallerRevenueCredit,
+
               packageAmount: packageAmountNumber,
-totalReceivedAmount: newTotalReceived,
-balanceAmount: finalBalanceAmount,
-paymentStatus,
+              totalReceivedAmount: newTotalReceived,
+              balanceAmount: finalBalanceAmount,
+              paymentStatus,
 
-isBalanceClosedByAdmin: closeBalance,
-balanceClosedAmount,
-balanceClosedApprovalRequestId: closeBalance ? approvalRequest._id : null,
-balanceClosedBy: closeBalance ? req.user.id : null,
-balanceClosedAt: closeBalance ? new Date() : null,
+              isBalanceClosedByAdmin: closeBalance,
+              balanceClosedAmount,
+              balanceClosedApprovalRequestId: closeBalance ? approvalRequest._id : null,
+              balanceClosedBy: closeBalance ? req.user.id : null,
+              balanceClosedAt: closeBalance ? new Date() : null,
 
-googleServices: mergedGoogleServices,
+              googleServices: mergedGoogleServices,
               googleServicesOther:
                 formData.googleServicesOther ||
                 existingRecord.googleServicesOther ||
@@ -365,22 +436,22 @@ googleServices: mergedGoogleServices,
         approvalRequest.status = "APPROVED";
         approvalRequest.approvedBy = req.user.id;
         approvalRequest.approvedAt = new Date();
-        approvalRequest.adminComment = req.body.adminComment || "";
+        approvalRequest.adminComment = adminComment;
         approvalRequest.savedFormId = updatedRecord._id;
 
         await approvalRequest.save();
 
         try {
           await sendAdditionalPaymentEmail({
-  updatedRecord,
-  packageAmountNumber,
-  additionalAmount,
-  newTotalReceived,
-  balanceAmount: finalBalanceAmount,
-  paymentStatus,
-  transactionValue,
-  paymentDate: formData.date || ""
-});
+            updatedRecord,
+            packageAmountNumber,
+            additionalAmount,
+            newTotalReceived,
+            balanceAmount: finalBalanceAmount,
+            paymentStatus,
+            transactionValue,
+            paymentDate: formData.date || ""
+          });
         } catch (emailError) {
           console.error(
             "Approved additional payment email failed:",
@@ -397,18 +468,146 @@ googleServices: mergedGoogleServices,
       // =====================================
       // DEFAULT: DUPLICATE TRANSACTION APPROVAL
       // =====================================
+
+      if (requestType !== "DUPLICATE_TRANSACTION") {
+        return res.status(400).json({
+          message: "Unsupported approval request type"
+        });
+      }
+
+      const formData = approvalRequest.formData || {};
+
+      const packageAmount = Number(
+        formData.packageAmount ??
+        formData.revenue ??
+        0
+      );
+
+      const totalCollected = Number(
+        formData.totalReceivedAmount ??
+        formData.amountReceivedNow ??
+        formData.revenue ??
+        0
+      );
+
+      if (
+        !Number.isFinite(packageAmount) ||
+        !Number.isFinite(totalCollected) ||
+        packageAmount <= 0 ||
+        totalCollected <= 0 ||
+        totalCollected > packageAmount
+      ) {
+        return res.status(400).json({
+          message: "Invalid package or collected amount"
+        });
+      }
+
+      const pendingBalance = Number(
+        Math.max(
+          packageAmount - totalCollected,
+          0
+        ).toFixed(2)
+      );
+
+      if (requestedCloseBalance && pendingBalance <= 0) {
+        return res.status(409).json({
+          message:
+            "There is no outstanding balance to close."
+        });
+      }
+
+      const closeNewFormBalance =
+        requestedCloseBalance && pendingBalance > 0;
+
       const newRecord = await FormDetail.create({
-        ...approvalRequest.formData,
+        ...formData,
+
+        // Only actual received money counts as revenue.
+        revenue: totalCollected,
+        totalReceivedAmount: totalCollected,
+
+        packageAmount,
+
+        // Admin may approve the outstanding balance closure.
+        balanceAmount:
+          closeNewFormBalance ? 0 : pendingBalance,
+
+        paymentStatus:
+          closeNewFormBalance || pendingBalance === 0
+            ? "Paid"
+            : "Partially Paid",
+
+        isBalanceClosedByAdmin:
+          closeNewFormBalance,
+
+        balanceClosedAmount:
+          closeNewFormBalance ? pendingBalance : 0,
+
+        balanceClosedApprovalRequestId:
+          closeNewFormBalance
+            ? approvalRequest._id
+            : null,
+
+        balanceClosedBy:
+          closeNewFormBalance
+            ? req.user.id
+            : null,
+
+        balanceClosedAt:
+          closeNewFormBalance
+            ? new Date()
+            : null,
+
+        // Preserve duplicate transaction audit details.
         isDuplicateTransactionApproved: true,
-        duplicateTransactionApprovalRequestId: approvalRequest._id,
-        duplicateTransactionApprovedBy: req.user.id,
-        duplicateTransactionApprovedAt: new Date()
+
+        duplicateTransactionApprovalRequestId:
+          approvalRequest._id,
+
+        duplicateTransactionApprovedBy:
+          req.user.id,
+
+        duplicateTransactionApprovedAt:
+          new Date()
       });
+
+
+
+      // Ensure approved root forms have a payment group,
+      // just like normally submitted forms.
+      if (!newRecord.parentFormId && !newRecord.paymentGroupId) {
+        newRecord.paymentGroupId = newRecord._id;
+        await newRecord.save();
+      }
+
+      // Mark the originating Telecaller appointment
+      // as Form Completed after the approved form exists.
+      if (
+        newRecord.dealSource === "telecaller" &&
+        newRecord.sourcePresentationId &&
+        newRecord.closedByBaId
+      ) {
+        await PresentationDetail.updateOne(
+          {
+            _id: newRecord.sourcePresentationId,
+            telecallerId: newRecord.userId,
+            dealClosedByBaId: newRecord.closedByBaId,
+            tcAppointmentStatus: "DEAL_CLOSED"
+          },
+          {
+            $set: {
+              tcAppointmentStatus: "FORM_COMPLETED",
+              presentationUpdatedAt: new Date()
+            }
+          }
+        );
+      }
+
 
       approvalRequest.status = "APPROVED";
       approvalRequest.approvedBy = req.user.id;
       approvalRequest.approvedAt = new Date();
-      approvalRequest.adminComment = req.body.adminComment || "";
+      approvalRequest.adminComment = adminComment;
       approvalRequest.savedFormId = newRecord._id;
 
       await approvalRequest.save();

@@ -104,10 +104,10 @@ export const getFormDetailsByMonth = async (
       Return forms when either:
 
       1. The original payment was made
-         during the selected month.
+        during the selected month.
 
       2. An additional installment was
-         made during the selected month.
+        made during the selected month.
     */
     const records =
       await FormDetail.find({
@@ -139,16 +139,33 @@ export const getFormDetailsByMonth = async (
           First/original payment belongs to
           the month stored in record.date.
         */
-        const originalPaymentAmount =
-          String(record.date || "").startsWith(
-            month
-          )
-            ? Number(
-              record.amountReceivedNow ||
-              record.revenue ||
+
+        const allPaymentHistory =
+          Array.isArray(record.paymentHistory)
+            ? record.paymentHistory
+            : [];
+
+        const historicalPaymentTotal =
+          allPaymentHistory.reduce(
+            (sum, payment) =>
+              sum + Number(payment.amount || 0),
+            0
+          );
+
+        const initialPaymentAmount =
+          Number(record.amountReceivedNow) > 0
+            ? Number(record.amountReceivedNow)
+            : Math.max(
+              Number(record.revenue || 0) -
+              historicalPaymentTotal,
               0
-            )
+            );
+
+        const originalPaymentAmount =
+          String(record.date || "").startsWith(month)
+            ? initialPaymentAmount
             : 0;
+
 
         /*
           Only installments whose paymentDate
@@ -186,11 +203,16 @@ export const getFormDetailsByMonth = async (
           ).toFixed(2)
         );
 
+
         const profitPercentage =
-          record.serviceCategory ===
-            "googleServices"
-            ? 0.3
+          record.serviceCategory === "googleServices" ||
+            (
+              Array.isArray(record.googleServices) &&
+              record.googleServices.length > 0
+            )
+            ? 0.30
             : 0.20;
+
 
         const monthlyProfitSharing =
           Number(
@@ -305,6 +327,180 @@ export const getActiveBasForTelecaller = async (req, res) => {
   }
 };
 
+
+export const getTelecallerFormsClosedByBa = async (req, res) => {
+  try {
+    if (req.user?.role !== "ba") {
+      return res.status(403).json({
+        message: "Only Business Associates can access this list"
+      });
+    }
+
+    const month = String(req.query.month || "");
+
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return res.status(400).json({
+        message: "A valid YYYY-MM month is required"
+      });
+    }
+
+    // Only Telecaller forms attributed to the logged-in BA.
+    // parentFormId: null also matches legacy records
+    // where the field does not exist.
+    const forms = await FormDetail.find({
+      dealSource: "telecaller",
+      closedByBaId: req.user.id,
+      parentFormId: null,
+      $or: [
+        { date: { $regex: `^${month}` } },
+        {
+          "paymentHistory.paymentDate": {
+            $regex: `^${month}`
+          }
+        }
+      ]
+    })
+      .select(
+        "userId date businessName mobileNumber " +
+        "serviceCategory googleServices packageAmount balanceAmount " +
+        "paymentStatus amountReceivedNow revenue " +
+        "totalReceivedAmount paymentHistory"
+      )
+      .populate("userId", "name")
+      .sort({ date: -1, createdAt: -1 })
+      .lean();
+
+    const records = forms.map((form) => {
+      const originalInMonth =
+        String(form.date || "").startsWith(month);
+
+
+      const allPaymentHistory =
+        Array.isArray(form.paymentHistory)
+          ? form.paymentHistory
+          : [];
+
+      const historicalPaymentTotal =
+        allPaymentHistory.reduce(
+          (sum, payment) =>
+            sum + Number(payment.amount || 0),
+          0
+        );
+
+      const initialPaymentAmount =
+        Number(form.amountReceivedNow) > 0
+          ? Number(form.amountReceivedNow)
+          : Math.max(
+            Number(form.revenue || 0) -
+            historicalPaymentTotal,
+            0
+          );
+
+      const originalAmount =
+        originalInMonth ? initialPaymentAmount : 0;
+
+
+      const monthlyPayments = (
+        Array.isArray(form.paymentHistory)
+          ? form.paymentHistory
+          : []
+      )
+        .filter((payment) =>
+          String(payment.paymentDate || "").startsWith(month)
+        )
+        .map((payment) => ({
+          paymentDate: payment.paymentDate,
+          amount: Number(payment.amount || 0),
+          transactionIdOrChequeNumber:
+            payment.transactionIdOrChequeNumber || ""
+        }));
+
+      const additionalAmount = monthlyPayments.reduce(
+        (sum, payment) => sum + payment.amount,
+        0
+      );
+
+      const monthlyReceived = Number(
+        (originalAmount + additionalAmount).toFixed(2)
+      );
+
+      // Telecaller deal: BA receives 50% performance credit.
+      const monthlyBaRevenueCredit = Number(
+        (monthlyReceived * 0.5).toFixed(2)
+      );
+
+      const monthlyBaExGst = Number(
+        (monthlyBaRevenueCredit / 1.18).toFixed(2)
+      );
+
+
+      const profitRate =
+        form.serviceCategory === "googleServices" ||
+          (
+            Array.isArray(form.googleServices) &&
+            form.googleServices.length > 0
+          )
+          ? 0.30
+          : 0.20;
+
+
+      const monthlyBaProfitSharing = Number(
+        (monthlyBaExGst * profitRate).toFixed(2)
+      );
+
+      return {
+        _id: form._id,
+        date: form.date,
+        businessName: form.businessName,
+        mobileNumber: form.mobileNumber,
+        telecallerName: form.userId?.name || "-",
+        serviceCategory: form.serviceCategory,
+        packageAmount: form.packageAmount,
+        totalReceivedAmount: form.totalReceivedAmount,
+        balanceAmount: form.balanceAmount,
+        paymentStatus: form.paymentStatus,
+        originalAmountThisMonth: originalAmount,
+        monthlyPayments,
+        monthlyReceived,
+        monthlyBaRevenueCredit,
+        monthlyBaExGst,
+        monthlyBaProfitSharing
+      };
+    });
+
+    const totals = records.reduce(
+      (sum, form) => ({
+        monthlyReceived:
+          sum.monthlyReceived + form.monthlyReceived,
+        baRevenueCredit:
+          sum.baRevenueCredit + form.monthlyBaRevenueCredit,
+        baExGst:
+          sum.baExGst + form.monthlyBaExGst,
+        baProfitSharing:
+          sum.baProfitSharing + form.monthlyBaProfitSharing
+      }),
+      {
+        monthlyReceived: 0,
+        baRevenueCredit: 0,
+        baExGst: 0,
+        baProfitSharing: 0
+      }
+    );
+
+    return res.status(200).json({
+      records,
+      totals
+    });
+  } catch (error) {
+    console.error("getTelecallerFormsClosedByBa:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch Telecaller forms"
+    });
+  }
+};
+
+
 export const getClosedClients = async (
   req,
   res
@@ -331,27 +527,37 @@ export const getClosedClients = async (
       });
     }
 
-    const query = {
-      userId: req.user.id,
 
-      /*
-       * Show the original/client record only.
-       *
-       * This prevents old additional-payment
-       * records from appearing as another
-       * separate closed client.
-       */
-      $or: [
+    const ownershipFilter =
+      req.user?.role === "ba"
+        ? {
+          $or: [
+            {
+              userId: req.user.id,
+              dealSource: { $ne: "telecaller" }
+            },
+            {
+              dealSource: "telecaller",
+              closedByBaId: req.user.id
+            }
+          ]
+        }
+        : {
+          userId: req.user.id
+        };
+
+    const query = {
+      $and: [
+        ownershipFilter,
         {
-          parentFormId: null
-        },
-        {
-          parentFormId: {
-            $exists: false
-          }
+          $or: [
+            { parentFormId: null },
+            { parentFormId: { $exists: false } }
+          ]
         }
       ]
     };
+
 
     // =============================
     // DAILY
@@ -462,7 +668,7 @@ export const getClosedClients = async (
           "i"
         );
 
-      query.$and = [
+      query.$and.push(
         {
           $or: [
             {
@@ -487,7 +693,7 @@ export const getClosedClients = async (
             }
           ]
         }
-      ];
+      );
     }
 
     const records =
@@ -500,21 +706,64 @@ export const getClosedClients = async (
         .lean();
 
     /*
-     * Do not expose encrypted Google
-     * credentials on this history page.
-     */
-    const safeRecords =
-      records.map((record) => ({
-        ...record,
+    * Do not expose encrypted Google
+    * credentials on this history page.
+    */
 
+
+    const safeRecords = records.map((record) => {
+      const isTelecallerDeal =
+        record.dealSource === "telecaller";
+
+      const actualReceived = Number(
+        record.totalReceivedAmount ??
+        record.revenue ??
+        0
+      );
+
+      const baCreditedGross = Number(
+        (
+          actualReceived *
+          (isTelecallerDeal ? 0.5 : 1)
+        ).toFixed(2)
+      );
+
+      const baCreditedExGst = Number(
+        (baCreditedGross / 1.18).toFixed(2)
+      );
+
+      const hasGoogleServices =
+        record.serviceCategory === "googleServices" ||
+        (
+          Array.isArray(record.googleServices) &&
+          record.googleServices.length > 0
+        );
+
+      const baProfitSharing = Number(
+        (
+          baCreditedExGst *
+          (hasGoogleServices ? 0.30 : 0.20)
+        ).toFixed(2)
+      );
+
+      const {
+        accessPasswordEncrypted,
+        ...safeRecord
+      } = record;
+
+      return {
+        ...safeRecord,
         hasAccessPassword:
-          Boolean(
-            record.accessPasswordEncrypted
-          ),
+          Boolean(accessPasswordEncrypted),
 
-        accessPasswordEncrypted:
-          undefined
-      }));
+        isTelecallerDeal,
+        baCreditedGross,
+        baCreditedExGst,
+        baProfitSharing
+      };
+    });
+
+
 
     res.status(200).json({
       total:
@@ -1142,11 +1391,23 @@ export const saveFormDetail = async (req, res) => {
     // =============================
     // 🔒 DUPLICATE TRANSACTION CHECK
     // =============================
+
     const duplicateRecord = await FormDetail.findOne({
-      transactionIdOrChequeNumber: getExactCaseInsensitiveRegex(transactionValue)
+      $or: [
+        {
+          transactionIdOrChequeNumber:
+            getExactCaseInsensitiveRegex(transactionValue)
+        },
+        {
+          "paymentHistory.transactionIdOrChequeNumber":
+            getExactCaseInsensitiveRegex(transactionValue)
+        }
+      ]
     }).select(
-      "_id date businessName baName baId revenue transactionIdOrChequeNumber paymentDetails createdAt"
+      "_id date businessName baName baId revenue " +
+      "transactionIdOrChequeNumber paymentDetails paymentHistory createdAt"
     );
+
 
     if (duplicateRecord) {
       const transactionKey = transactionValue.toUpperCase();
@@ -1181,8 +1442,7 @@ export const saveFormDetail = async (req, res) => {
           baName: duplicateRecord.baName,
           baId: duplicateRecord.baId,
           revenue: duplicateRecord.revenue,
-          transactionIdOrChequeNumber:
-            duplicateRecord.transactionIdOrChequeNumber,
+          transactionIdOrChequeNumber: transactionValue,
           paymentDetails: duplicateRecord.paymentDetails,
           createdAt: duplicateRecord.createdAt
         },
@@ -1287,31 +1547,31 @@ export const saveFormDetail = async (req, res) => {
 
         const message = `Hi ${newRecord.fullName || "Sir/Madam"},
 
-Thank you for choosing Conquest Techno Solutions.
+  Thank you for choosing Conquest Techno Solutions.
 
-We are happy to inform you that we have received your request successfully.
+  We are happy to inform you that we have received your request successfully.
 
-Business Name: ${newRecord.businessName}
-Owner Name: ${newRecord.fullName || "N/A"}
-Services Opted: ${serviceList}
-Selected Package Amount: ₹${Number(newRecord.packageAmount || newRecord.revenue || 0).toLocaleString("en-IN", {
+  Business Name: ${newRecord.businessName}
+  Owner Name: ${newRecord.fullName || "N/A"}
+  Services Opted: ${serviceList}
+  Selected Package Amount: ₹${Number(newRecord.packageAmount || newRecord.revenue || 0).toLocaleString("en-IN", {
           maximumFractionDigits: 0
         })}
-Payment Received Now: ₹${Number(newRecord.amountReceivedNow || newRecord.revenue || 0).toLocaleString("en-IN", {
+  Payment Received Now: ₹${Number(newRecord.amountReceivedNow || newRecord.revenue || 0).toLocaleString("en-IN", {
           maximumFractionDigits: 0
         })}
-Balance Amount: ₹${Number(newRecord.balanceAmount || 0).toLocaleString("en-IN", {
+  Balance Amount: ₹${Number(newRecord.balanceAmount || 0).toLocaleString("en-IN", {
           maximumFractionDigits: 0
         })}
-Payment Status: ${newRecord.paymentStatus || "Paid"}
+  Payment Status: ${newRecord.paymentStatus || "Paid"}
 
-${timelineSection}If you have any queries, feel free to connect with us.
+  ${timelineSection}If you have any queries, feel free to connect with us.
 
-Email: info@conquesttechnosolutions.com
-Mobile: 7094090508
+  Email: info@conquesttechnosolutions.com
+  Mobile: 7094090508
 
-Thanks & Regards
-Conquest Techno Solutions`;
+  Thanks & Regards
+  Conquest Techno Solutions`;
 
         await sendEmail(
           newRecord.email,
@@ -1459,7 +1719,33 @@ export const updateFormDetail = async (req, res) => {
       // 1. Main transactionIdOrChequeNumber
       // 2. paymentHistory transaction IDs
       // =====================================
+
+
+      const transactionRegex =
+        getExactCaseInsensitiveRegex(transactionValue);
+
+      const alreadyUsedOnThisForm =
+        transactionRegex.test(
+          existingRecord.transactionIdOrChequeNumber || ""
+        ) ||
+        (existingRecord.paymentHistory || []).some(
+          (payment) =>
+            transactionRegex.test(
+              payment.transactionIdOrChequeNumber || ""
+            )
+        );
+
+      if (alreadyUsedOnThisForm) {
+        return res.status(409).json({
+          message:
+            "This transaction is already recorded on this form. The same payment cannot be added twice."
+        });
+      }
+
+
       const duplicateTransaction = await FormDetail.findOne({
+        _id: { $ne: existingRecord._id },
+
         $or: [
           {
             transactionIdOrChequeNumber:
@@ -1470,14 +1756,114 @@ export const updateFormDetail = async (req, res) => {
               getExactCaseInsensitiveRegex(transactionValue)
           }
         ]
-      }).select("_id businessName transactionIdOrChequeNumber paymentHistory");
+      }).select(
+        "_id date businessName baName baId revenue " +
+        "transactionIdOrChequeNumber paymentDetails paymentHistory"
+      );
 
       if (duplicateTransaction) {
-        return res.status(400).json({
+        const transactionKey =
+          `DUPLICATE-ADDITIONAL-${existingRecord._id}-${transactionValue.toUpperCase()}`;
+
+        const existingPendingRequest =
+          await FormApprovalRequest.findOne({
+            transactionKey,
+            requestType: "DUPLICATE_ADDITIONAL_PAYMENT",
+            requestedBy: req.user.id,
+            status: "PENDING"
+          });
+
+        if (existingPendingRequest) {
+          return res.status(202).json({
+            requiresAdminApproval: true,
+            message:
+              "This additional payment is already pending Admin approval."
+          });
+        }
+
+        const balanceAmount = Number(
+          Math.max(
+            packageAmountNumber - newTotalReceived,
+            0
+          ).toFixed(2)
+        );
+
+        const paymentStatus =
+          balanceAmount > 0 ? "Partially Paid" : "Paid";
+
+        const safeApprovalFormData = { ...req.body };
+
+        delete safeApprovalFormData.accessPassword;
+        delete safeApprovalFormData.hasAccessPassword;
+        delete safeApprovalFormData.accessPasswordEncrypted;
+
+        await FormApprovalRequest.create({
+          requestType: "DUPLICATE_ADDITIONAL_PAYMENT",
+
+          approvalReason:
+            `The same transaction reference is used for multiple business forms. ` +
+            `Verify the bank receipt and ₹${additionalAmount} allocated to ` +
+            `${existingRecord.businessName}. ` +
+            `Remaining balance after this payment: ₹${balanceAmount}.`,
+
+          transactionIdOrChequeNumber: transactionValue,
+          transactionKey,
+
+          // Form that must receive this installment.
+          existingFormId: existingRecord._id,
+          parentFormId: existingRecord._id,
+
+          // Different form already using this transaction.
+          existingFormSnapshot: {
+            _id: duplicateTransaction._id,
+            date: duplicateTransaction.date,
+            businessName:
+              duplicateTransaction.businessName || "",
+            baName: duplicateTransaction.baName || "",
+            baId: duplicateTransaction.baId || "",
+            revenue: duplicateTransaction.revenue || 0,
+            transactionIdOrChequeNumber:
+              transactionValue,
+            paymentDetails:
+              duplicateTransaction.paymentDetails || ""
+          },
+
+          formData: {
+            ...safeApprovalFormData,
+
+            businessName: existingRecord.businessName,
+            mobileNumber: existingRecord.mobileNumber,
+            paymentType: "additional",
+
+            date: req.body.date || "",
+            revenue: additionalAmount,
+            packageAmount: packageAmountNumber,
+            newTotalReceived,
+            balanceAmount,
+            paymentStatus,
+
+            transactionIdOrChequeNumber:
+              transactionValue
+          },
+
+          requestedBy: req.user.id,
+
+          requestedByName:
+            currentEmployeeProfile?.name || "",
+
+          requestedByEmployeeId:
+            currentEmployeeProfile?.employeeId || "",
+
+          status: "PENDING"
+        });
+
+        return res.status(202).json({
+          requiresAdminApproval: true,
           message:
-            "This Transaction ID / Cheque Number already exists. Please check and enter a different transaction ID."
+            "This transaction is already used for another business. The additional payment has been sent for Admin approval."
         });
       }
+
 
       const balanceAmount = Number(
         Math.max(packageAmountNumber - newTotalReceived, 0).toFixed(2)
@@ -1744,37 +2130,37 @@ export const updateFormDetail = async (req, res) => {
 
           const message = `Hi ${updatedRecord.fullName || "Sir/Madam"},
 
-Thank you for choosing Conquest Techno Solutions.
+  Thank you for choosing Conquest Techno Solutions.
 
-We have received your additional payment successfully.
+  We have received your additional payment successfully.
 
-Business Name: ${updatedRecord.businessName}
-Owner Name: ${updatedRecord.fullName || "N/A"}
-Services Opted: ${serviceList}
+  Business Name: ${updatedRecord.businessName}
+  Owner Name: ${updatedRecord.fullName || "N/A"}
+  Services Opted: ${serviceList}
 
-Package Amount: ₹${Number(packageAmountNumber || 0).toLocaleString("en-IN", {
+  Package Amount: ₹${Number(packageAmountNumber || 0).toLocaleString("en-IN", {
             maximumFractionDigits: 0
           })}
-Payment Received Now: ₹${Number(additionalAmount || 0).toLocaleString("en-IN", {
+  Payment Received Now: ₹${Number(additionalAmount || 0).toLocaleString("en-IN", {
             maximumFractionDigits: 0
           })}
-Total Received Amount: ₹${Number(newTotalReceived || 0).toLocaleString("en-IN", {
+  Total Received Amount: ₹${Number(newTotalReceived || 0).toLocaleString("en-IN", {
             maximumFractionDigits: 0
           })}
-Balance Amount: ₹${Number(balanceAmount || 0).toLocaleString("en-IN", {
+  Balance Amount: ₹${Number(balanceAmount || 0).toLocaleString("en-IN", {
             maximumFractionDigits: 0
           })}
-Payment Status: ${paymentStatus}
-Transaction ID / Cheque Number: ${transactionValue}
-Payment Date: ${req.body.date || "N/A"}
+  Payment Status: ${paymentStatus}
+  Transaction ID / Cheque Number: ${transactionValue}
+  Payment Date: ${req.body.date || "N/A"}
 
-${timelineSection}If you have any queries, feel free to connect with us.
+  ${timelineSection}If you have any queries, feel free to connect with us.
 
-Email: info@conquesttechnosolutions.com
-Mobile: 7094090508
+  Email: info@conquesttechnosolutions.com
+  Mobile: 7094090508
 
-Thanks & Regards
-Conquest Techno Solutions`;
+  Thanks & Regards
+  Conquest Techno Solutions`;
 
           await sendEmail(
             updatedRecord.email,

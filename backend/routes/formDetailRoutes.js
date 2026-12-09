@@ -8,7 +8,8 @@ import {
   getActiveBasForTelecaller,
   saveFormDetail,
   updateFormDetail,
-  deleteFormDetail
+  deleteFormDetail,
+  getTelecallerFormsClosedByBa
 } from "../controllers/formDetailController.js";
 
 const router = express.Router();
@@ -21,6 +22,11 @@ router.get(
 );
 
 router.get("/closed-clients", protect, getClosedClients);
+router.get(
+  "/telecaller-closed",
+  protect,
+  getTelecallerFormsClosedByBa
+);
 router.get("/", protect, getFormDetailsByMonth);
 
 router.post("/", protect, saveFormDetail);

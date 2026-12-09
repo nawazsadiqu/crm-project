@@ -22,6 +22,7 @@ const TelecallerGoalsPage = () => {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
   });
@@ -30,6 +31,7 @@ const TelecallerGoalsPage = () => {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
   });
@@ -38,6 +40,7 @@ const TelecallerGoalsPage = () => {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
   });
@@ -46,6 +49,7 @@ const TelecallerGoalsPage = () => {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
   });
@@ -54,6 +58,7 @@ const TelecallerGoalsPage = () => {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
   });
@@ -62,6 +67,7 @@ const TelecallerGoalsPage = () => {
     calls: 0,
     presentations: 0,
     appointmentFixing: 0,
+    appointmentVisiting: 0,
     forms: 0,
     revenue: 0
   });
@@ -81,6 +87,7 @@ const TelecallerGoalsPage = () => {
         calls: data.dailyGoals?.calls || 0,
         presentations: data.dailyGoals?.presentations || 0,
         appointmentFixing: data.dailyGoals?.appointmentFixing || 0,
+        appointmentVisiting: data.dailyGoals?.appointmentVisiting || 0,
         forms: data.dailyGoals?.forms || 0,
         revenue: data.dailyGoals?.revenue || 0
       });
@@ -89,6 +96,7 @@ const TelecallerGoalsPage = () => {
         calls: data.weeklyGoals?.calls || 0,
         presentations: data.weeklyGoals?.presentations || 0,
         appointmentFixing: data.weeklyGoals?.appointmentFixing || 0,
+        appointmentVisiting: data.weeklyGoals?.appointmentVisiting || 0,
         forms: data.weeklyGoals?.forms || 0,
         revenue: data.weeklyGoals?.revenue || 0
       });
@@ -97,6 +105,7 @@ const TelecallerGoalsPage = () => {
         calls: data.monthlyGoals?.calls || 0,
         presentations: data.monthlyGoals?.presentations || 0,
         appointmentFixing: data.monthlyGoals?.appointmentFixing || 0,
+        appointmentVisiting: data.monthlyGoals?.appointmentVisiting || 0,
         forms: data.monthlyGoals?.forms || 0,
         revenue: data.monthlyGoals?.revenue || 0
       });
@@ -105,6 +114,7 @@ const TelecallerGoalsPage = () => {
         calls: data.results?.calls || 0,
         presentations: data.results?.presentations || 0,
         appointmentFixing: data.results?.appointmentFixing || 0,
+        appointmentVisiting: data.results?.appointmentVisiting || 0,
         forms: data.results?.forms || 0,
         revenue: data.results?.revenue || 0
       });
@@ -113,6 +123,7 @@ const TelecallerGoalsPage = () => {
         calls: data.weeklyResults?.calls || 0,
         presentations: data.weeklyResults?.presentations || 0,
         appointmentFixing: data.weeklyResults?.appointmentFixing || 0,
+        appointmentVisiting: data.weeklyResults?.appointmentVisiting || 0,
         forms: data.weeklyResults?.forms || 0,
         revenue: data.weeklyResults?.revenue || 0
       });
@@ -121,6 +132,7 @@ const TelecallerGoalsPage = () => {
         calls: data.monthlyResults?.calls || 0,
         presentations: data.monthlyResults?.presentations || 0,
         appointmentFixing: data.monthlyResults?.appointmentFixing || 0,
+        appointmentVisiting: data.monthlyResults?.appointmentVisiting || 0,
         forms: data.monthlyResults?.forms || 0,
         revenue: data.monthlyResults?.revenue || 0
       });
@@ -174,20 +186,21 @@ const TelecallerGoalsPage = () => {
         dailyCallsGoal: Number(dailyGoals.calls || 0),
         dailyPresentationsGoal: Number(dailyGoals.presentations || 0),
         appointmentFixingGoal: Number(dailyGoals.appointmentFixing || 0),
+        appointmentVisitingGoal: Number(dailyGoals.appointmentVisiting || 0),
         formsGoal: Number(dailyGoals.forms || 0),
         revenueGoal: Number(dailyGoals.revenue || 0),
 
         weeklyCallsGoal: Number(weeklyGoals.calls || 0),
         weeklyPresentationsGoal: Number(weeklyGoals.presentations || 0),
         weeklyAppointmentFixingGoal: Number(weeklyGoals.appointmentFixing || 0),
+        weeklyAppointmentVisitingGoal: Number(weeklyGoals.appointmentVisiting || 0),
         weeklyFormsGoal: Number(weeklyGoals.forms || 0),
         weeklyRevenueGoal: Number(weeklyGoals.revenue || 0),
 
         monthlyCallsGoal: Number(monthlyGoals.calls || 0),
         monthlyPresentationsGoal: Number(monthlyGoals.presentations || 0),
-        monthlyAppointmentFixingGoal: Number(
-          monthlyGoals.appointmentFixing || 0
-        ),
+        monthlyAppointmentFixingGoal: Number(monthlyGoals.appointmentFixing || 0),
+        monthlyAppointmentVisitingGoal: Number(monthlyGoals.appointmentVisiting || 0),
         monthlyFormsGoal: Number(monthlyGoals.forms || 0),
         monthlyRevenueGoal: Number(monthlyGoals.revenue || 0)
       });
@@ -218,6 +231,12 @@ const TelecallerGoalsPage = () => {
         label: "Appointment Fixing",
         goal: Number(dailyGoals.appointmentFixing || 0),
         result: Number(results.appointmentFixing || 0)
+      },
+      {
+        key: "appointmentVisiting",
+        label: "Appointment Visiting",
+        goal: Number(dailyGoals.appointmentVisiting || 0),
+        result: Number(results.appointmentVisiting || 0)
       },
       {
         key: "forms",
@@ -276,6 +295,7 @@ const TelecallerGoalsPage = () => {
       { key: "calls", label: "Calls", goal: Number(goals.calls || 0), result: Number(resultData.calls || 0) },
       { key: "presentations", label: "Presentations", goal: Number(goals.presentations || 0), result: Number(resultData.presentations || 0) },
       { key: "appointmentFixing", label: "Appointment Fixing", goal: Number(goals.appointmentFixing || 0), result: Number(resultData.appointmentFixing || 0) },
+      { key: "appointmentVisiting", label: "Appointment Visiting", goal: Number(goals.appointmentVisiting || 0), result: Number(resultData.appointmentVisiting || 0) },
       { key: "forms", label: "Forms", goal: Number(goals.forms || 0), result: Number(resultData.forms || 0) },
       { key: "revenue", label: "Revenue", goal: Number(goals.revenue || 0), result: Number(resultData.revenue || 0), isCurrency: true }
     ];
@@ -489,6 +509,18 @@ const TelecallerGoalsPage = () => {
                   </div>
 
                   <div className="goals-field">
+                    <label>Appointment Visiting</label>
+                    <input
+                      type="number"
+                      name="appointmentVisiting"
+                      value={dailyGoals.appointmentVisiting}
+                      onChange={handleDailyGoalChange}
+                      onWheel={preventNumberWheel}
+                      min="0"
+                    />
+                  </div>
+
+                  <div className="goals-field">
                     <label>Forms</label>
                     <input
                       type="number"
@@ -539,6 +571,15 @@ const TelecallerGoalsPage = () => {
                     <input
                       type="number"
                       value={results.appointmentFixing}
+                      readOnly
+                    />
+                  </div>
+
+                  <div className="goals-field">
+                    <label>Appointment Visiting</label>
+                    <input
+                      type="number"
+                      value={results.appointmentVisiting}
                       readOnly
                     />
                   </div>
@@ -665,6 +706,17 @@ const TelecallerGoalsPage = () => {
               </div>
 
               <div className="goals-field">
+                <label>Appointment Visiting</label>
+                <input
+                  type="number"
+                  name="appointmentVisiting"
+                  value={weeklyGoals.appointmentVisiting}
+                  onChange={handleWeeklyGoalChange}
+                  min="0"
+                />
+              </div>
+
+              <div className="goals-field">
                 <label>Forms</label>
                 <input
                   type="number"
@@ -782,6 +834,17 @@ const TelecallerGoalsPage = () => {
                   type="number"
                   name="appointmentFixing"
                   value={monthlyGoals.appointmentFixing}
+                  onChange={handleMonthlyGoalChange}
+                  min="0"
+                />
+              </div>
+
+              <div className="goals-field">
+                <label>Appointment Visiting</label>
+                <input
+                  type="number"
+                  name="appointmentVisiting"
+                  value={monthlyGoals.appointmentVisiting}
                   onChange={handleMonthlyGoalChange}
                   min="0"
                 />

@@ -76,6 +76,27 @@ const FormsPage = () => {
   });
 
   const [formsData, setFormsData] = useState([]);
+
+  const [telecallerFormsData, setTelecallerFormsData] =
+    useState({
+      records: [],
+      totals: {
+        monthlyReceived: 0,
+        baRevenueCredit: 0,
+        baExGst: 0,
+        baProfitSharing: 0
+      }
+    });
+
+  const [telecallerFormsLoading, setTelecallerFormsLoading] =
+    useState(false);
+
+  const [telecallerFormsError, setTelecallerFormsError] =
+    useState("");
+
+  const [expandedTelecallerFormId, setExpandedTelecallerFormId] =
+    useState(null);
+
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -182,6 +203,54 @@ const FormsPage = () => {
     }
   };
 
+
+  const fetchTelecallerFormsByMonth = async () => {
+    try {
+      setTelecallerFormsLoading(true);
+      setTelecallerFormsError("");
+
+      const { data } = await api.get(
+        "/forms/telecaller-closed",
+        {
+          params: {
+            month: selectedMonth
+          }
+        }
+      );
+
+      setTelecallerFormsData({
+        records: Array.isArray(data?.records)
+          ? data.records
+          : [],
+        totals: data?.totals || {
+          monthlyReceived: 0,
+          baRevenueCredit: 0,
+          baExGst: 0,
+          baProfitSharing: 0
+        }
+      });
+
+    } catch (error) {
+      setTelecallerFormsData({
+        records: [],
+        totals: {
+          monthlyReceived: 0,
+          baRevenueCredit: 0,
+          baExGst: 0,
+          baProfitSharing: 0
+        }
+      });
+
+      setTelecallerFormsError(
+        error.response?.data?.message ||
+        "Failed to load Telecaller forms"
+      );
+    } finally {
+      setTelecallerFormsLoading(false);
+    }
+  };
+
+
   const fetchMyProfile = async () => {
     try {
       const { data } = await api.get("/employee-details/my-profile");
@@ -197,6 +266,7 @@ const FormsPage = () => {
 
   useEffect(() => {
     fetchFormsByMonth();
+    fetchTelecallerFormsByMonth();
   }, [selectedMonth]);
 
   useEffect(() => {
@@ -766,6 +836,57 @@ const FormsPage = () => {
       }
     );
   }, [formsData]);
+
+
+  const telecallerTotals = telecallerFormsData.totals;
+
+
+  const combinedFormRows = [
+    ...formsData.map((item) => ({
+      ...item,
+      __source: "ba",
+      __creditedExGst:
+        Number(item.monthlyExGst || 0),
+      __profitSharing:
+        Number(item.monthlyProfitSharing || 0)
+    })),
+
+    ...telecallerFormsData.records.map((item) => ({
+      ...item,
+      __source: "telecaller",
+      __creditedExGst:
+        Number(item.monthlyBaExGst || 0),
+      __profitSharing:
+        Number(item.monthlyBaProfitSharing || 0)
+    }))
+  ].sort(
+    (a, b) =>
+      String(b.date || "").localeCompare(
+        String(a.date || "")
+      )
+  );
+
+
+  const combinedBaTotals = {
+    revenue:
+      totals.revenue +
+      Number(telecallerTotals.baRevenueCredit || 0),
+
+    exGst:
+      totals.exGst +
+      Number(telecallerTotals.baExGst || 0),
+
+    profitSharing:
+      totals.profitSharing +
+      Number(telecallerTotals.baProfitSharing || 0)
+  };
+
+  const formatBaMoney = (value) =>
+    `₹${Number(value || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
+
 
   const formatServices = (services, otherValue, otherLabel) => {
     if (!Array.isArray(services) || services.length === 0) return "-";
@@ -1620,21 +1741,27 @@ const FormsPage = () => {
               </div>
 
               <div className="forms-summary-card monthly-totals-card">
-                <h3>Monthly Totals</h3>
+                <h3>Monthly BA Performance Totals</h3>
 
                 <div className="forms-summary-row">
-                  <span>Total Revenue</span>
-                  <strong>₹{totals.revenue.toFixed(2)}</strong>
+                  <span>Total BA Revenue Credit</span>
+                  <strong>
+                    {formatBaMoney(combinedBaTotals.revenue)}
+                  </strong>
                 </div>
 
                 <div className="forms-summary-row">
-                  <span>Total Ex GST</span>
-                  <strong>₹{totals.exGst.toFixed(2)}</strong>
+                  <span>Credited Revenue Ex GST</span>
+                  <strong>
+                    {formatBaMoney(combinedBaTotals.exGst)}
+                  </strong>
                 </div>
 
                 <div className="forms-summary-row">
-                  <span>Total Profit Sharing</span>
-                  <strong>₹{totals.profitSharing.toFixed(2)}</strong>
+                  <span>Total BA Profit Sharing</span>
+                  <strong>
+                    {formatBaMoney(combinedBaTotals.profitSharing)}
+                  </strong>
                 </div>
               </div>
             </div>
@@ -1642,11 +1769,58 @@ const FormsPage = () => {
         )}
 
         <div className="forms-records-section">
+
+          <div className="ba-forms-credit-grid">
+
+            <div className="ba-forms-credit-card">
+              <span>My Forms Revenue</span>
+              <strong>{formatBaMoney(totals.revenue)}</strong>
+              <small>Revenue from forms submitted by you</small>
+            </div>
+
+            <div className="ba-forms-credit-card">
+              <span>Telecaller Deal Credit (50%)</span>
+              <strong>
+                {formatBaMoney(telecallerTotals.baRevenueCredit)}
+              </strong>
+              <small>Deals closed by you, submitted by Telecallers</small>
+            </div>
+
+            <div className="ba-forms-credit-card">
+              <span>Total BA Revenue Credit</span>
+              <strong>
+                {formatBaMoney(combinedBaTotals.revenue)}
+              </strong>
+              <small>My forms + Telecaller-linked BA credit</small>
+            </div>
+
+            <div className="ba-forms-credit-card">
+              <span>Total BA Profit Sharing</span>
+              <strong>
+                {formatBaMoney(combinedBaTotals.profitSharing)}
+              </strong>
+              <small>Calculated on credited ex-GST revenue</small>
+            </div>
+
+          </div>
+
+          {telecallerFormsError && (
+            <p className="forms-message">
+              Telecaller revenue could not be loaded:
+              {" "}{telecallerFormsError}
+            </p>
+          )}
+
           <div className="forms-records-header">
             <div>
-              <h3>Monthly Filled Forms</h3>
-              <p>Review all saved forms for the selected month</p>
+              <h3>BA Deals &amp; Telecaller Deals Closed</h3>
+
+              <p>
+                BA-owned forms and Telecaller-origin deals
+                credited to you in the selected month
+              </p>
             </div>
+
 
             <div className="forms-month-filter">
               <div className="forms-month-box">
@@ -1658,7 +1832,10 @@ const FormsPage = () => {
                 />
               </div>
 
-              <button className="btn btn-primary" onClick={fetchFormsByMonth}>
+              <button className="btn btn-primary" onClick={() => {
+                fetchFormsByMonth();
+                fetchTelecallerFormsByMonth();
+              }}>
                 Refresh
               </button>
             </div>
@@ -1666,7 +1843,7 @@ const FormsPage = () => {
 
           {loading ? (
             <p className="forms-loading">Loading forms data...</p>
-          ) : formsData.length === 0 ? (
+          ) : combinedFormRows.length === 0 ? (
             <p className="forms-empty">No form records found for this month.</p>
           ) : (
             <div className="forms-table-wrapper">
@@ -1684,17 +1861,36 @@ const FormsPage = () => {
                 </thead>
 
                 <tbody>
-                  {formsData.map((item) => (
+                  {combinedFormRows.map((item) => (
                     <Fragment key={item._id}>
                       <tr className="forms-main-row">
                         <td>{item.date || "-"}</td>
 
                         <td>{item.email || "-"}</td>
 
+
                         <td className="forms-business-cell">
                           <strong>{item.businessName || "-"}</strong>
+
                           <span>{item.mobileNumber || "-"}</span>
+
+                          <small>
+                            {item.__source === "telecaller"
+                              ? `Telecaller Appointment — ${item.telecallerName || "-"} (50% BA Credit)`
+                              : "My BA Deal (100% Credit)"}
+                          </small>
+
+                          <small>
+                            Credited Revenue Ex-GST:{" "}
+                            {formatBaMoney(item.__creditedExGst)}
+                          </small>
+
+                          <small>
+                            Profit Sharing:{" "}
+                            {formatBaMoney(item.__profitSharing)}
+                          </small>
                         </td>
+
 
                         <td>
                           ₹{Number(item.packageAmount || item.revenue || 0).toLocaleString("en-IN")}
@@ -1713,215 +1909,282 @@ const FormsPage = () => {
                           </button>
                         </td>
 
-                        <td>
-                          <div className="forms-action-group">
-                            <button
-                              className="btn btn-primary btn-sm"
-                              onClick={() => handleEdit(item)}
-                            >
-                              Edit
-                            </button>
 
-                            {getFormBalance(item) > 0 && (
+                        <td>
+                          {item.__source === "telecaller" ? (
+                            <span className="ba-tc-readonly-note">
+                              Read Only — Telecaller manages this form
+                            </span>
+                          ) : (
+                            <div className="forms-action-group">
                               <button
-                                type="button"
-                                className="btn btn-secondary btn-sm"
-                                onClick={() =>
-                                  handleAddPayment(item)
-                                }
+                                className="btn btn-primary btn-sm"
+                                onClick={() => handleEdit(item)}
                               >
-                                Add Payment
+                                Edit
                               </button>
-                            )}
-                          </div>
+
+                              {getFormBalance(item) > 0 && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => handleAddPayment(item)}
+                                >
+                                  Add Payment
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </td>
+
                       </tr>
 
                       {expandedFormId === item._id && (
                         <tr className="forms-details-row">
                           <td colSpan="7">
-                            <div className="forms-details-panel">
-                              <div className="forms-details-section">
-                                <h4>Payment Details</h4>
+
+                            {item.__source === "telecaller" ? (
+                              <div className="forms-details-panel">
+                                <h4>Telecaller Deal — BA Revenue Credit</h4>
 
                                 <div className="forms-details-grid">
                                   <p>
-                                    <span>Revenue</span>
+                                    <span>Telecaller</span>
                                     <strong>
-                                      ₹{Number(item.revenue || 0).toLocaleString("en-IN")}
+                                      {item.telecallerName || "-"}
                                     </strong>
                                   </p>
 
                                   <p>
-                                    <span>Package Amount</span>
+                                    <span>Received This Month</span>
                                     <strong>
-                                      ₹
-                                      {Number(
-                                        item.packageAmount || item.revenue || 0
-                                      ).toLocaleString("en-IN")}
+                                      {formatBaMoney(item.monthlyReceived)}
                                     </strong>
                                   </p>
 
                                   <p>
-                                    <span>Balance</span>
+                                    <span>Your 50% Credit (Gross)</span>
                                     <strong>
-                                      ₹{getFormBalance(item).toLocaleString("en-IN")}
+                                      {formatBaMoney(
+                                        item.monthlyBaRevenueCredit
+                                      )}
+                                    </strong>
+                                  </p>
+
+                                  <p>
+                                    <span>Your Credit Ex-GST</span>
+                                    <strong>
+                                      {formatBaMoney(item.monthlyBaExGst)}
+                                    </strong>
+                                  </p>
+
+                                  <p>
+                                    <span>Your Profit Sharing</span>
+                                    <strong>
+                                      {formatBaMoney(
+                                        item.monthlyBaProfitSharing
+                                      )}
                                     </strong>
                                   </p>
 
                                   <p>
                                     <span>Payment Status</span>
-                                    <strong>{item.paymentStatus || "Paid"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Payment Type</span>
                                     <strong>
-                                      {item.paymentType === "partial"
-                                        ? "Partial"
-                                        : item.paymentType === "additional"
-                                          ? "Additional"
-                                          : "Complete"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Ex GST</span>
-                                    <strong>
-                                      ₹{Number(item.exGst || 0).toLocaleString("en-IN")}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Profit Sharing</span>
-                                    <strong>
-                                      ₹{Number(item.profitSharing || 0).toLocaleString("en-IN")}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Payment Method</span>
-                                    <strong>
-                                      {item.paymentDetails === "Other"
-                                        ? item.paymentDetailsOther || "Other"
-                                        : item.paymentDetails || "-"}
+                                      {item.paymentStatus || "-"}
                                     </strong>
                                   </p>
                                 </div>
 
-                                <div className="forms-payment-history-box">
-                                  <span>Payment Transactions</span>
-                                  <div>{formatPaymentTransactions(item)}</div>
+                                <p className="ba-tc-readonly-note">
+                                  This form is submitted and managed
+                                  by the Telecaller.
+                                </p>
+                              </div>
+                            ) : (
+
+                              <div className="forms-details-panel">
+                                <div className="forms-details-section">
+                                  <h4>Payment Details</h4>
+
+                                  <div className="forms-details-grid">
+                                    <p>
+                                      <span>Revenue</span>
+                                      <strong>
+                                        ₹{Number(item.revenue || 0).toLocaleString("en-IN")}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Package Amount</span>
+                                      <strong>
+                                        ₹
+                                        {Number(
+                                          item.packageAmount || item.revenue || 0
+                                        ).toLocaleString("en-IN")}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Balance</span>
+                                      <strong>
+                                        ₹{getFormBalance(item).toLocaleString("en-IN")}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Payment Status</span>
+                                      <strong>{item.paymentStatus || "Paid"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Payment Type</span>
+                                      <strong>
+                                        {item.paymentType === "partial"
+                                          ? "Partial"
+                                          : item.paymentType === "additional"
+                                            ? "Additional"
+                                            : "Complete"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Ex GST</span>
+                                      <strong>
+                                        ₹{Number(item.exGst || 0).toLocaleString("en-IN")}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Profit Sharing</span>
+                                      <strong>
+                                        ₹{Number(item.profitSharing || 0).toLocaleString("en-IN")}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Payment Method</span>
+                                      <strong>
+                                        {item.paymentDetails === "Other"
+                                          ? item.paymentDetailsOther || "Other"
+                                          : item.paymentDetails || "-"}
+                                      </strong>
+                                    </p>
+                                  </div>
+
+                                  <div className="forms-payment-history-box">
+                                    <span>Payment Transactions</span>
+                                    <div>{formatPaymentTransactions(item)}</div>
+                                  </div>
+                                </div>
+
+                                <div className="forms-details-section">
+                                  <h4>Business Details</h4>
+
+                                  <div className="forms-details-grid">
+                                    <p>
+                                      <span>BA Name</span>
+                                      <strong>{item.baName || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>BA ID</span>
+                                      <strong>{item.baId || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Owner Name</span>
+                                      <strong>{item.fullName || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Mobile Number</span>
+                                      <strong>{item.mobileNumber || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Business Type</span>
+                                      <strong>
+                                        {item.typeOfBusiness === "Other"
+                                          ? item.typeOfBusinessOther || "Other"
+                                          : item.typeOfBusiness || "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>GST Number</span>
+                                      <strong>{item.gstNumber || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>GST Invoice Name</span>
+                                      <strong>{item.gstInvoiceName || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Pincode</span>
+                                      <strong>{item.pincode || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>City</span>
+                                      <strong>{item.city || "-"}</strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Area</span>
+                                      <strong>{item.area || "-"}</strong>
+                                    </p>
+                                  </div>
+
+                                  <div className="forms-details-full">
+                                    <span>Address</span>
+                                    <strong>{item.address || "-"}</strong>
+                                  </div>
+
+                                  <div className="forms-details-full">
+                                    <span>Google Map Link</span>
+                                    {item.googleMapLink ? (
+                                      <a
+                                        href={item.googleMapLink}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        Open Map
+                                      </a>
+                                    ) : (
+                                      <strong>-</strong>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="forms-details-section">
+                                  <h4>Service Details</h4>
+
+                                  <div className="forms-details-grid">
+                                    <p>
+                                      <span>Service Category</span>
+                                      <strong>
+                                        {item.serviceCategory === "googleServices"
+                                          ? "Google Services"
+                                          : item.serviceCategory === "otherServices"
+                                            ? "Other Services"
+                                            : "-"}
+                                      </strong>
+                                    </p>
+
+                                    <p>
+                                      <span>Transaction / Cheque</span>
+                                      <strong>{item.transactionIdOrChequeNumber || "-"}</strong>
+                                    </p>
+                                  </div>
+
+                                  <div className="forms-details-full">
+                                    <span>Selected Services</span>
+                                    <strong>{getFormServices(item)}</strong>
+                                  </div>
                                 </div>
                               </div>
-
-                              <div className="forms-details-section">
-                                <h4>Business Details</h4>
-
-                                <div className="forms-details-grid">
-                                  <p>
-                                    <span>BA Name</span>
-                                    <strong>{item.baName || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>BA ID</span>
-                                    <strong>{item.baId || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Owner Name</span>
-                                    <strong>{item.fullName || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Mobile Number</span>
-                                    <strong>{item.mobileNumber || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Business Type</span>
-                                    <strong>
-                                      {item.typeOfBusiness === "Other"
-                                        ? item.typeOfBusinessOther || "Other"
-                                        : item.typeOfBusiness || "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>GST Number</span>
-                                    <strong>{item.gstNumber || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>GST Invoice Name</span>
-                                    <strong>{item.gstInvoiceName || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Pincode</span>
-                                    <strong>{item.pincode || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>City</span>
-                                    <strong>{item.city || "-"}</strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Area</span>
-                                    <strong>{item.area || "-"}</strong>
-                                  </p>
-                                </div>
-
-                                <div className="forms-details-full">
-                                  <span>Address</span>
-                                  <strong>{item.address || "-"}</strong>
-                                </div>
-
-                                <div className="forms-details-full">
-                                  <span>Google Map Link</span>
-                                  {item.googleMapLink ? (
-                                    <a
-                                      href={item.googleMapLink}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      Open Map
-                                    </a>
-                                  ) : (
-                                    <strong>-</strong>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="forms-details-section">
-                                <h4>Service Details</h4>
-
-                                <div className="forms-details-grid">
-                                  <p>
-                                    <span>Service Category</span>
-                                    <strong>
-                                      {item.serviceCategory === "googleServices"
-                                        ? "Google Services"
-                                        : item.serviceCategory === "otherServices"
-                                          ? "Other Services"
-                                          : "-"}
-                                    </strong>
-                                  </p>
-
-                                  <p>
-                                    <span>Transaction / Cheque</span>
-                                    <strong>{item.transactionIdOrChequeNumber || "-"}</strong>
-                                  </p>
-                                </div>
-
-                                <div className="forms-details-full">
-                                  <span>Selected Services</span>
-                                  <strong>{getFormServices(item)}</strong>
-                                </div>
-                              </div>
-                            </div>
+                            )}
                           </td>
                         </tr>
                       )}
@@ -1936,31 +2199,43 @@ const FormsPage = () => {
                     </th>
 
                     <th className="forms-total-cell">
-                      <span>Total Revenue</span>
-                      <strong>₹{totals.revenue.toFixed(2)}</strong>
-                    </th>
-
-                    <th className="forms-total-cell">
-                      <span>Total Balance</span>
+                      <span>Total BA Revenue Credit</span>
                       <strong>
-                        ₹
-                        {formsData
-                          .reduce((sum, item) => sum + getFormBalance(item), 0)
-                          .toFixed(2)}
+                        {formatBaMoney(combinedBaTotals.revenue)}
                       </strong>
                     </th>
 
                     <th className="forms-total-cell">
-                      <span>Total Ex GST</span>
-                      <strong>₹{totals.exGst.toFixed(2)}</strong>
+                      <span>Outstanding Balance (Actual)</span>
+                      <strong>
+                        {formatBaMoney(
+                          combinedFormRows.reduce(
+                            (sum, item) =>
+                              sum + getFormBalance(item),
+                            0
+                          )
+                        )}
+                      </strong>
+                    </th>
+
+                    <th className="forms-total-cell">
+                      <span>Credited Revenue Ex-GST</span>
+                      <strong>
+                        {formatBaMoney(combinedBaTotals.exGst)}
+                      </strong>
                     </th>
 
                     <th className="forms-total-cell">
                       <span>Total Profit Sharing</span>
-                      <strong>₹{totals.profitSharing.toFixed(2)}</strong>
+                      <strong>
+                        {formatBaMoney(
+                          combinedBaTotals.profitSharing
+                        )}
+                      </strong>
                     </th>
                   </tr>
                 </tfoot>
+
               </table>
             </div>
           )}

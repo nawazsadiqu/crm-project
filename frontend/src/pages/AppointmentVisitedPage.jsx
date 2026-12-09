@@ -132,7 +132,7 @@ const AppointmentVisitedPage = () => {
     };
 
   const handleCloseDeal = (item) => {
-    if (isTelecaller) {
+    if (isTelecaller || item.fixedByRole === "telecaller") {
       return;
     }
 
@@ -162,7 +162,7 @@ const AppointmentVisitedPage = () => {
 
   const handleNotInterested =
     async (item) => {
-      if (isTelecaller) {
+      if (isTelecaller || item.fixedByRole === "telecaller") {
         return;
       }
 
@@ -230,7 +230,9 @@ const AppointmentVisitedPage = () => {
       item.contact,
       visitedResponses[item._id],
       item.status,
-      item.visitedRejectionReason
+      item.visitedRejectionReason,
+      item.visitedByBaId?.name,
+      item.telecallerId?.name,
     ]
       .map((value) =>
         String(value || "")
@@ -402,6 +404,8 @@ const AppointmentVisitedPage = () => {
                   <th>Appointment Date</th>
                   <th>Visited Date</th>
                   <th>Business Name</th>
+                  <th>Origin / Telecaller</th>
+                  {isTelecaller && <th>Visited By BA</th>}
                   <th>Map Link</th>
                   <th>Contact</th>
                   <th>
@@ -433,11 +437,28 @@ const AppointmentVisitedPage = () => {
                         {item.visitedDate ||
                           "-"}
                       </td>
+                      <td>
+                        {item.businessName || "-"}
+                      </td>
 
                       <td>
-                        {item.businessName ||
-                          "-"}
+                        {item.fixedByRole === "telecaller"
+                          ? `Telecaller: ${item.telecallerId?.name || "-"}`
+                          : "My BA Appointment"}
                       </td>
+
+                      <td>
+                        {item.fixedByRole === "telecaller"
+                          ? `Telecaller: ${item.telecallerId?.name || "-"}`
+                          : "My BA Appointment"}
+                      </td>
+
+
+                      {isTelecaller && (
+                        <td>
+                          {item.visitedByBaId?.name || "BA Name Unavailable"}
+                        </td>
+                      )}
 
                       <td>
                         {item.mapLink ? (
@@ -461,7 +482,7 @@ const AppointmentVisitedPage = () => {
                       </td>
 
                       <td>
-                        {isTelecaller ? (
+                        {isTelecaller || item.fixedByRole === "telecaller" ? (
                           item.visitedResponse || "-"
                         ) : (
                           <input
@@ -553,7 +574,21 @@ const AppointmentVisitedPage = () => {
                                   ? "Not Interested"
                                   : "Visited - Waiting for BA Update"}
                           </span>
+
+                        ) : item.fixedByRole === "telecaller" ? (
+                          <span
+                            className="visited-status-pill visited"
+                          >
+                            {item.tcAppointmentStatus === "FORM_COMPLETED"
+                              ? "Form Completed — Telecaller"
+                              : item.tcAppointmentStatus === "DEAL_CLOSED"
+                                ? "Deal Closed — Form Pending"
+                                : item.tcAppointmentStatus === "NOT_INTERESTED"
+                                  ? "Not Interested"
+                                  : "Manage in BA Telecaller Appointments"}
+                          </span>
                         ) : (
+
 
                           <div
                             style={{
@@ -675,6 +710,7 @@ const AppointmentVisitedPage = () => {
                     </th>
                     <th>Visited Date</th>
                     <th>Business Name</th>
+                    <th>Origin / Telecaller</th>
                     <th>Map Link</th>
                     <th>Contact</th>
                     <th>
