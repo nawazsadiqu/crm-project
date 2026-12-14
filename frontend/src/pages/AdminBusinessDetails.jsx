@@ -13,6 +13,7 @@ const AdminBusinessDetails = () => {
   const [serverSummary, setServerSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [paymentFilter, setPaymentFilter] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedBusinessId, setSelectedBusinessId] = useState("");
   const [isBalanceModalOpen, setIsBalanceModalOpen] = useState(false);
 
@@ -249,28 +250,77 @@ const AdminBusinessDetails = () => {
     );
   }, [businessData, paymentFilter]);
 
+  const searchFilteredBusinessData = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    if (!query) {
+      return filteredBusinessData;
+    }
+
+    return filteredBusinessData.filter((item) => {
+      const searchableValues = [
+        item.businessName,
+        item.fullName,
+        item.mobileNumber,
+        item.baName,
+        item.baId,
+        item.employeeName,
+        item.userName,
+        item.email,
+        item.city,
+        item.area,
+        item.pincode,
+        item.gstNumber,
+        item.date,
+        item.transactionIdOrChequeNumber,
+
+        ...(Array.isArray(item.paymentHistory)
+          ? item.paymentHistory.map(
+            (payment) =>
+              payment.transactionIdOrChequeNumber
+          )
+          : [])
+      ];
+
+      return searchableValues.some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query)
+      );
+    });
+  }, [filteredBusinessData, searchTerm]);
+
+
+
   useEffect(() => {
-    if (filteredBusinessData.length === 0) {
+    if (searchFilteredBusinessData.length === 0) {
       setSelectedBusinessId("");
       return;
     }
 
-    const exists = filteredBusinessData.some(
+    const exists = searchFilteredBusinessData.some(
       (item) => item._id === selectedBusinessId
     );
 
     if (!exists) {
-      setSelectedBusinessId(filteredBusinessData[0]._id);
+      setSelectedBusinessId(
+        searchFilteredBusinessData[0]._id
+      );
     }
-  }, [filteredBusinessData, selectedBusinessId]);
+  }, [searchFilteredBusinessData, selectedBusinessId]);
+
+
 
   const selectedBusiness = useMemo(() => {
     return (
-      filteredBusinessData.find((item) => item._id === selectedBusinessId) ||
-      filteredBusinessData[0] ||
+      searchFilteredBusinessData.find(
+        (item) => item._id === selectedBusinessId
+      ) ||
+      searchFilteredBusinessData[0] ||
       null
     );
-  }, [filteredBusinessData, selectedBusinessId]);
+  }, [searchFilteredBusinessData, selectedBusinessId]);
+
 
   const pendingBalanceBusinesses = useMemo(() => {
     return filteredBusinessData
@@ -283,6 +333,7 @@ const AdminBusinessDetails = () => {
   }, [filteredBusinessData]);
 
   const handleViewPendingBusiness = (businessId) => {
+    setSearchTerm("");
     setSelectedBusinessId(businessId);
     setIsBalanceModalOpen(false);
   };
@@ -668,8 +719,39 @@ const AdminBusinessDetails = () => {
             </div>
           </div>
 
-          {filteredBusinessData.length === 0 ? (
-            <div className="business-details-empty">No business data found</div>
+          <div className="business-details-search-row">
+            <div className="business-details-search-field">
+              <input
+                type="search"
+                placeholder="Search business name, customer, mobile, BA or UTR..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                aria-label="Search business details"
+              />
+            </div>
+
+            {searchTerm && (
+              <button
+                type="button"
+                className="business-details-search-clear"
+                onClick={() => setSearchTerm("")}
+              >
+                Clear
+              </button>
+            )}
+
+            <span className="business-details-search-count">
+              Showing {searchFilteredBusinessData.length} of{" "}
+              {filteredBusinessData.length} businesses
+            </span>
+          </div>
+
+          {searchFilteredBusinessData.length === 0 ? (
+            <div className="business-details-empty">
+              {searchTerm.trim()
+                ? "No businesses match your search."
+                : "No business data found"}
+            </div>
           ) : (
             <div className="business-details-split-layout">
               <div className="business-details-list-panel">
@@ -679,7 +761,7 @@ const AdminBusinessDetails = () => {
                 </div>
 
                 <div className="business-details-mini-list">
-                  {filteredBusinessData.map((item) => (
+                  {searchFilteredBusinessData.map((item) => (
                     <div
                       key={item._id}
                       className={`business-mini-card ${selectedBusinessId === item._id ? "active" : ""

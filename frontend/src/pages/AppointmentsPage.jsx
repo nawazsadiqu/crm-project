@@ -690,13 +690,6 @@ const AppointmentsPage = () => {
   const saveAppointmentDate =
     async (item) => {
 
-      if (
-        isTelecaller
-      ) {
-        return;
-      }
-
-
       try {
 
         await api.put(
@@ -735,13 +728,6 @@ const AppointmentsPage = () => {
 
   const saveNotes =
     async (item) => {
-
-      if (
-        isTelecaller
-      ) {
-        return;
-      }
-
 
       try {
 
@@ -782,13 +768,6 @@ const AppointmentsPage = () => {
 
   const saveResponse =
     async (item) => {
-
-      if (
-        isTelecaller
-      ) {
-        return;
-      }
-
 
       try {
 
@@ -1544,8 +1523,8 @@ const AppointmentsPage = () => {
               </p>
               {isTelecaller && (
                 <p>
-                  Appointment date and notes are read-only for Telecallers
-                  on this page.
+                  You can update the appointment date, notes and response.
+                  BA visit notes remain read-only.
                 </p>
               )}
             </div>
@@ -1727,37 +1706,23 @@ const AppointmentsPage = () => {
 
                       <td>
 
-                        {isTelecaller ? (
 
-                          item.appointmentDate ||
-                          "-"
+                        <input
+                          type="date"
+                          value={item.appointmentDate || ""}
+                          onChange={(event) =>
+                            updateAppointmentLocally(
+                              item._id,
+                              "appointmentDate",
+                              event.target.value
+                            )
+                          }
+                          onBlur={() =>
+                            saveAppointmentDate(item)
+                          }
+                          className="visited-date-input"
+                        />
 
-                        ) : (
-
-                          <input
-                            type="date"
-                            value={
-                              item.appointmentDate ||
-                              ""
-                            }
-                            onChange={(
-                              event
-                            ) =>
-                              updateAppointmentLocally(
-                                item._id,
-                                "appointmentDate",
-                                event.target.value
-                              )
-                            }
-                            onBlur={() =>
-                              saveAppointmentDate(
-                                item
-                              )
-                            }
-                            className="visited-date-input"
-                          />
-
-                        )}
 
                       </td>
 
@@ -1857,45 +1822,26 @@ const AppointmentsPage = () => {
                       {/* NOTES */}
 
                       <td>
-
-                        {isTelecaller ? (
-
-                          item.notes ||
-                          "-"
-
-                        ) : (
-
-                          <textarea
-                            ref={
-                              String(item._id) === focusedReminderId
-                                ? focusedNotesRef
-                                : null
-                            }
-                            value={
-                              item.notes ||
-                              ""
-                            }
-                            onChange={(
-                              event
-                            ) =>
-                              updateAppointmentLocally(
-                                item._id,
-                                "notes",
-                                event.target.value
-                              )
-                            }
-                            onBlur={() =>
-                              saveNotes(
-                                item
-                              )
-                            }
-                            className="editable-textarea"
-                            placeholder="Enter notes"
-                          />
-
-                        )}
-
+                        <textarea
+                          ref={
+                            String(item._id) === focusedReminderId
+                              ? focusedNotesRef
+                              : null
+                          }
+                          value={item.notes || ""}
+                          onChange={(event) =>
+                            updateAppointmentLocally(
+                              item._id,
+                              "notes",
+                              event.target.value
+                            )
+                          }
+                          onBlur={() => saveNotes(item)}
+                          className="editable-textarea"
+                          placeholder="Enter notes"
+                        />
                       </td>
+
 
 
                       {isTelecaller && (
@@ -1916,37 +1862,23 @@ const AppointmentsPage = () => {
 
                       <td>
 
-                        {isTelecaller ? (
 
-                          item.response ||
-                          "-"
+                        <textarea
+                          value={item.response || ""}
+                          onChange={(event) =>
+                            updateAppointmentLocally(
+                              item._id,
+                              "response",
+                              event.target.value
+                            )
+                          }
+                          onBlur={() =>
+                            saveResponse(item)
+                          }
+                          className="editable-textarea"
+                          placeholder="Enter response"
+                        />
 
-                        ) : (
-
-                          <textarea
-                            value={
-                              item.response ||
-                              ""
-                            }
-                            onChange={(
-                              event
-                            ) =>
-                              updateAppointmentLocally(
-                                item._id,
-                                "response",
-                                event.target.value
-                              )
-                            }
-                            onBlur={() =>
-                              saveResponse(
-                                item
-                              )
-                            }
-                            className="editable-textarea"
-                            placeholder="Enter response"
-                          />
-
-                        )}
 
                       </td>
 

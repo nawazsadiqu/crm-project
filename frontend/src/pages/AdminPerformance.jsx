@@ -2101,6 +2101,7 @@ const AdminPerformance = () => {
           ) : (
             <div className="appointments-table-wrapper">
               <table className="appointments-table">
+
                 <thead>
                   <tr>
                     <th>Employee Name</th>
@@ -2145,66 +2146,13 @@ const AdminPerformance = () => {
 
                     {(isAppointmentFixing || isAppointmentVisiting) && (
                       <>
-                        <td>
-                          <div className="performance-admin-response-box">
-                            <textarea
-                              value={item.adminResponse || ""}
-                              placeholder="Enter Admin response..."
-                              maxLength={2000}
-                              rows={3}
-                              disabled={
-                                adminActionId === String(item._id)
-                              }
-                              onChange={(event) =>
-                                updatePerformanceResponseDraft(
-                                  item._id,
-                                  event.target.value
-                                )
-                              }
-                            />
-
-                            <button
-                              type="button"
-                              className="performance-admin-save-btn"
-                              disabled={
-                                adminActionId === String(item._id)
-                              }
-                              onClick={() =>
-                                savePerformanceAdminResponse(item)
-                              }
-                            >
-                              Save Response
-                            </button>
-                          </div>
-                        </td>
-
-                        <td>
-                          <button
-                            type="button"
-                            className="performance-admin-remove-btn"
-                            disabled={
-                              adminActionId === String(item._id)
-                            }
-                            onClick={() =>
-                              removePerformanceAppointment(item)
-                            }
-                          >
-                            Remove
-                          </button>
-                        </td>
+                        <th>Admin Response</th>
+                        <th>Admin Action</th>
                       </>
                     )}
-
                   </tr>
-
-                  {(isAppointmentFixing || isAppointmentVisiting) && (
-                    <>
-                      <th>Admin Response</th>
-                      <th>Admin Action</th>
-                    </>
-                  )}
-
                 </thead>
+
 
                 <tbody>
                   {detailsData.map((item, index) => (
@@ -2331,11 +2279,65 @@ const AdminPerformance = () => {
                               .filter(Boolean)
                               .join(", ") || "-"}
                           </td>
+                        
+                        </>
+                      )}
+
+                      {(isAppointmentFixing || isAppointmentVisiting) && (
+                        <>
+                          <td>
+                            <div className="performance-admin-response-box">
+                              <textarea
+                                value={item.adminResponse || ""}
+                                placeholder="Enter Admin response..."
+                                maxLength={2000}
+                                rows={3}
+                                disabled={
+                                  adminActionId === String(item._id)
+                                }
+                                onChange={(event) =>
+                                  updatePerformanceResponseDraft(
+                                    item._id,
+                                    event.target.value
+                                  )
+                                }
+                              />
+
+                              <button
+                                type="button"
+                                className="performance-admin-save-btn"
+                                disabled={
+                                  adminActionId === String(item._id)
+                                }
+                                onClick={() =>
+                                  savePerformanceAdminResponse(item)
+                                }
+                              >
+                                Save Response
+                              </button>
+                            </div>
+                          </td>
+
+                          <td>
+                            <button
+                              type="button"
+                              className="performance-admin-remove-btn"
+                              disabled={
+                                adminActionId === String(item._id)
+                              }
+                              onClick={() =>
+                                removePerformanceAppointment(item)
+                              }
+                            >
+                              Remove
+                            </button>
+                          </td>
                         </>
                       )}
                     </tr>
                   ))}
                 </tbody>
+
               </table>
             </div>
           )}
