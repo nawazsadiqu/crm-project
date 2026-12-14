@@ -48,20 +48,20 @@ const presentationDetailSchema = new mongoose.Schema(
     },
 
     adminNoNeed: {
-  type: Boolean,
-  default: false
-},
+      type: Boolean,
+      default: false
+    },
 
-adminNoNeedAt: {
-  type: Date,
-  default: null
-},
+    adminNoNeedAt: {
+      type: Date,
+      default: null
+    },
 
-adminNoNeedBy: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "User",
-  default: null
-},
+    adminNoNeedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
 
     assignmentStatus: {
       type: String,
@@ -170,10 +170,48 @@ adminNoNeedBy: {
       trim: true
     },
 
+
     visitedResponse: {
       type: String,
       default: ""
     },
+
+    // ADMIN APPOINTMENT RESPONSE
+    adminResponse: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 2000
+    },
+
+    adminResponseUpdatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+
+    adminResponseUpdatedAt: {
+      type: Date,
+      default: null
+    },
+
+    // HIDE ONLY FROM ADMIN APPOINTMENT VIEWS
+    adminHidden: {
+      type: Boolean,
+      default: false
+    },
+
+    adminHiddenBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+
+    adminHiddenAt: {
+      type: Date,
+      default: null
+    },
+
 
     isAppointment: {
       type: Boolean,

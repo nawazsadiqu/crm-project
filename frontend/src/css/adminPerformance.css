@@ -691,3 +691,73 @@
   .appointments-table-wrapper {
   max-height: 420px;
 }
+
+
+/* ======================================
+   PERFORMANCE APPOINTMENT ADMIN ACTIONS
+====================================== */
+
+.performance-admin-response-box {
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.performance-admin-response-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 75px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #0f172a;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.performance-admin-response-box textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.performance-admin-save-btn,
+.performance-admin-remove-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.performance-admin-save-btn {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.performance-admin-remove-btn {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.performance-admin-save-btn:disabled,
+.performance-admin-remove-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.performance-admin-action-message {
+  margin: 0 0 15px;
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+}

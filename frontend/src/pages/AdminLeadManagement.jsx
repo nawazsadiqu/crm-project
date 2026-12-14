@@ -37,6 +37,12 @@ const AdminLeadManagement = () => {
     const [error, setError] =
         useState("");
 
+
+    const [showRemoved, setShowRemoved] = useState(false);
+    const [adminActionId, setAdminActionId] = useState("");
+    const [adminActionMessage, setAdminActionMessage] = useState("");
+
+
     /*
       =========================================
       FETCH LEAD MANAGEMENT
@@ -73,6 +79,102 @@ const AdminLeadManagement = () => {
             setLoading(false);
         }
     };
+
+
+    const updateAdminResponseDraft = (id, value) => {
+        setLeads((previous) =>
+            previous.map((item) =>
+                String(item._id) === String(id)
+                    ? { ...item, adminResponse: value }
+                    : item
+            )
+        );
+    };
+
+    const saveAdminResponse = async (item) => {
+        const id = String(item._id);
+
+        try {
+            setAdminActionId(id);
+            setAdminActionMessage("");
+
+            const { data } = await api.patch(
+                `/admin/appointments/${id}/admin-response`,
+                {
+                    adminResponse: item.adminResponse || ""
+                }
+            );
+
+            setLeads((previous) =>
+                previous.map((lead) =>
+                    String(lead._id) === id
+                        ? {
+                            ...lead,
+                            adminResponse: data.data.adminResponse,
+                            adminResponseUpdatedAt:
+                                data.data.adminResponseUpdatedAt
+                        }
+                        : lead
+                )
+            );
+
+            setAdminActionMessage(
+                "Admin response saved successfully."
+            );
+        } catch (error) {
+            setAdminActionMessage(
+                error.response?.data?.message ||
+                "Failed to save Admin response."
+            );
+        } finally {
+            setAdminActionId("");
+        }
+    };
+
+    const updateAdminVisibility = async (item, hidden) => {
+        const id = String(item._id);
+
+        if (hidden) {
+            const confirmed = window.confirm(
+                `Remove "${item.businessName}" from Admin views?\n\n` +
+                "The appointment will remain available to BA and Telecaller users."
+            );
+
+            if (!confirmed) return;
+        }
+
+        try {
+            setAdminActionId(id);
+            setAdminActionMessage("");
+
+            const { data } = await api.patch(
+                `/admin/appointments/${id}/admin-visibility`,
+                { hidden }
+            );
+
+            setLeads((previous) =>
+                previous.map((lead) =>
+                    String(lead._id) === id
+                        ? {
+                            ...lead,
+                            adminHidden: data.data.adminHidden,
+                            adminHiddenAt: data.data.adminHiddenAt
+                        }
+                        : lead
+                )
+            );
+
+            setAdminActionMessage(data.message);
+        } catch (error) {
+            setAdminActionMessage(
+                error.response?.data?.message ||
+                "Failed to update appointment visibility."
+            );
+        } finally {
+            setAdminActionId("");
+        }
+    };
+
 
     useEffect(() => {
         fetchLeadManagement();
@@ -163,23 +265,29 @@ const AdminLeadManagement = () => {
       =========================================
     */
 
-    const monthFilteredLeads =
-        useMemo(() => {
-            if (selectedMonth === "ALL") {
-                return leads;
-            }
 
-            return leads.filter((item) => {
-                const date =
-                    item.appointmentDate ||
-                    item.appointmentFixedDate ||
-                    "";
+    const displayLeads = useMemo(() => {
+        return leads.filter(
+            (item) =>
+                Boolean(item.adminHidden) === showRemoved
+        );
+    }, [leads, showRemoved]);
 
-                return date.startsWith(
-                    selectedMonth
-                );
-            });
-        }, [leads, selectedMonth]);
+    const monthFilteredLeads = useMemo(() => {
+        if (selectedMonth === "ALL") {
+            return displayLeads;
+        }
+
+        return displayLeads.filter((item) => {
+            const date =
+                item.appointmentDate ||
+                item.appointmentFixedDate ||
+                "";
+
+            return date.startsWith(selectedMonth);
+        });
+    }, [displayLeads, selectedMonth]);
+
 
     /*
       =========================================
@@ -288,6 +396,7 @@ const AdminLeadManagement = () => {
                                 item.rejectionReason,
                                 item.visitedRejectionReason,
                                 item.notes,
+                                item.adminResponse,
                                 item.leadStatus,
                                 item.closedDealDate,
                                 item.revenue
@@ -521,6 +630,7 @@ const AdminLeadManagement = () => {
         setSelectedBa("ALL");
         setStatusFilter("ALL");
         setSelectedMonth("ALL");
+        setShowRemoved(false);
     };
 
     /*
@@ -565,6 +675,12 @@ const AdminLeadManagement = () => {
                 </div>
             )}
 
+            {adminActionMessage && (
+                <div className="admin-lead-action-message">
+                    {adminActionMessage}
+                </div>
+            )}
+
             {/* SUMMARY CARDS */}
 
             <div className="admin-lead-summary-grid">
@@ -573,8 +689,8 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card ${statusFilter === "ALL"
-                            ? "active"
-                            : ""
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter("ALL")
@@ -602,9 +718,9 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card ${statusFilter ===
-                            "UPCOMING"
-                            ? "active"
-                            : ""
+                        "UPCOMING"
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter(
@@ -632,9 +748,9 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card ${statusFilter ===
-                            "DUE_TODAY"
-                            ? "active"
-                            : ""
+                        "DUE_TODAY"
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter(
@@ -662,9 +778,9 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card admin-lead-warning-card ${statusFilter ===
-                            "OVERDUE"
-                            ? "active"
-                            : ""
+                        "OVERDUE"
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter(
@@ -692,9 +808,9 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card ${statusFilter ===
-                            "VISITED_NOT_CLOSED"
-                            ? "active"
-                            : ""
+                        "VISITED_NOT_CLOSED"
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter(
@@ -723,9 +839,9 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card ${statusFilter ===
-                            "DEAL_CLOSED"
-                            ? "active"
-                            : ""
+                        "DEAL_CLOSED"
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter(
@@ -760,9 +876,9 @@ const AdminLeadManagement = () => {
                 <button
                     type="button"
                     className={`admin-lead-summary-card ${statusFilter ===
-                            "NOT_INTERESTED"
-                            ? "active"
-                            : ""
+                        "NOT_INTERESTED"
+                        ? "active"
+                        : ""
                         }`}
                     onClick={() =>
                         setStatusFilter(
@@ -946,6 +1062,36 @@ const AdminLeadManagement = () => {
                 </div>
             </div>
 
+
+            <div className="admin-lead-visibility-toolbar">
+                <button
+                    type="button"
+                    className={
+                        showRemoved
+                            ? "admin-lead-view-removed active"
+                            : "admin-lead-view-removed"
+                    }
+                    onClick={() => {
+                        setShowRemoved((previous) => !previous);
+                        setStatusFilter("ALL");
+                        setSearchTerm("");
+                    }}
+                >
+                    {showRemoved
+                        ? "Show Active Appointments"
+                        : `View Removed (${leads.filter((item) => item.adminHidden).length
+                        })`
+                    }
+                </button>
+
+                <span>
+                    {showRemoved
+                        ? "Removed appointments can be restored here."
+                        : "Removing an appointment does not delete employee records."}
+                </span>
+            </div>
+
+
             {/* RESULTS INFO */}
 
             <div className="admin-lead-results-bar">
@@ -1038,6 +1184,9 @@ const AdminLeadManagement = () => {
                                 <th>
                                     Response / Reason
                                 </th>
+
+                                <th>Admin Response</th>
+                                <th>Admin Action</th>
 
                                 <th>
                                     Last Updated
@@ -1172,12 +1321,12 @@ const AdminLeadManagement = () => {
                                                     "OVERDUE" ? (
                                                     <span
                                                         className={`admin-overdue-badge ${item.overduePriority ===
-                                                                "CRITICAL"
-                                                                ? "critical"
-                                                                : item.overduePriority ===
-                                                                    "HIGH"
-                                                                    ? "high"
-                                                                    : "new"
+                                                            "CRITICAL"
+                                                            ? "critical"
+                                                            : item.overduePriority ===
+                                                                "HIGH"
+                                                                ? "high"
+                                                                : "new"
                                                             }`}
                                                     >
                                                         {
@@ -1233,6 +1382,61 @@ const AdminLeadManagement = () => {
                                                     }
                                                 </div>
                                             </td>
+
+
+                                            {/* ADMIN RESPONSE */}
+
+                                            <td>
+                                                <div className="admin-lead-admin-response">
+                                                    <textarea
+                                                        value={item.adminResponse || ""}
+                                                        placeholder="Enter Admin response..."
+                                                        maxLength={2000}
+                                                        rows={3}
+                                                        disabled={adminActionId === String(item._id)}
+                                                        onChange={(event) =>
+                                                            updateAdminResponseDraft(
+                                                                item._id,
+                                                                event.target.value
+                                                            )
+                                                        }
+                                                    />
+
+                                                    <button
+                                                        type="button"
+                                                        className="admin-lead-save-response"
+                                                        disabled={adminActionId === String(item._id)}
+                                                        onClick={() => saveAdminResponse(item)}
+                                                    >
+                                                        {adminActionId === String(item._id)
+                                                            ? "Saving..."
+                                                            : "Save Response"}
+                                                    </button>
+                                                </div>
+                                            </td>
+
+                                            {/* ADMIN REMOVE / RESTORE */}
+
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className={
+                                                        item.adminHidden
+                                                            ? "admin-lead-restore-btn"
+                                                            : "admin-lead-remove-btn"
+                                                    }
+                                                    disabled={adminActionId === String(item._id)}
+                                                    onClick={() =>
+                                                        updateAdminVisibility(
+                                                            item,
+                                                            !item.adminHidden
+                                                        )
+                                                    }
+                                                >
+                                                    {item.adminHidden ? "Restore" : "Remove"}
+                                                </button>
+                                            </td>
+
 
                                             {/* LAST UPDATED */}
 

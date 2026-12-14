@@ -408,11 +408,26 @@ export const getAdminLeadManagement = async (
                         linkedForm?.paymentStatus ||
                         "",
 
-                    notes:
-                        appointment.notes || "",
+                    
+notes:
+    appointment.notes || "",
 
-                    response:
-                        appointment.response || "",
+response:
+    appointment.response || "",
+
+// ADMIN-ONLY INFORMATION
+adminResponse:
+    appointment.adminResponse || "",
+
+adminResponseUpdatedAt:
+    appointment.adminResponseUpdatedAt || null,
+
+adminHidden:
+    Boolean(appointment.adminHidden),
+
+adminHiddenAt:
+    appointment.adminHiddenAt || null,
+
 
                     lastUpdated:
                         appointment

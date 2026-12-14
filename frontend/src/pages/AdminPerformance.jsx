@@ -29,6 +29,8 @@ const AdminPerformance = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [detailsTitle, setDetailsTitle] = useState("");
   const [detailsData, setDetailsData] = useState([]);
+  const [adminActionId, setAdminActionId] = useState("");
+  const [adminActionMessage, setAdminActionMessage] = useState("");
   const [activityData, setActivityData] = useState([]);
 
   const [showGoalModal, setShowGoalModal] = useState(false);
@@ -81,6 +83,149 @@ const AdminPerformance = () => {
       setLoading(false);
     }
   };
+
+
+  const updatePerformanceResponseDraft = (id, value) => {
+    setDetailsData((previous) =>
+      previous.map((item) =>
+        String(item._id) === String(id)
+          ? { ...item, adminResponse: value }
+          : item
+      )
+    );
+  };
+
+  // Keep the current popup and underlying Performance
+  // data synchronized after an Admin update.
+  const syncPerformanceAppointment = (id, patch) => {
+    setDetailsData((previous) =>
+      previous.map((item) =>
+        String(item._id) === String(id)
+          ? { ...item, ...patch }
+          : item
+      )
+    );
+
+    setData((previous) =>
+      previous.map((employee) => {
+        const results = employee.metrics?.results;
+
+        if (!results) return employee;
+
+        const updatedResults = { ...results };
+
+        [
+          "presentationDetails",
+          "appointmentFixingDetails",
+          "appointmentVisitingDetails"
+        ].forEach((key) => {
+          if (!Array.isArray(results[key])) return;
+
+          updatedResults[key] = results[key].map((item) =>
+            String(item._id) === String(id)
+              ? { ...item, ...patch }
+              : item
+          );
+        });
+
+        return {
+          ...employee,
+          metrics: {
+            ...employee.metrics,
+            results: updatedResults
+          }
+        };
+      })
+    );
+  };
+
+  const savePerformanceAdminResponse = async (item) => {
+    const id = String(item._id);
+
+    try {
+      setAdminActionId(id);
+      setAdminActionMessage("");
+
+      const response = await axios.patch(
+        `/api/admin/appointments/${id}/admin-response`,
+        {
+          adminResponse: item.adminResponse || ""
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      syncPerformanceAppointment(id, {
+        adminResponse: response.data.data.adminResponse,
+        adminResponseUpdatedAt:
+          response.data.data.adminResponseUpdatedAt
+      });
+
+      setAdminActionMessage(
+        "Admin response saved successfully."
+      );
+    } catch (error) {
+      setAdminActionMessage(
+        error.response?.data?.message ||
+        "Failed to save Admin response."
+      );
+    } finally {
+      setAdminActionId("");
+    }
+  };
+
+  const removePerformanceAppointment = async (item) => {
+    const id = String(item._id);
+
+    const confirmed = window.confirm(
+      `Remove "${item.businessName}" from Admin views?\n\n` +
+      "BA and Telecaller records will not be deleted."
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setAdminActionId(id);
+      setAdminActionMessage("");
+
+      await axios.patch(
+        `/api/admin/appointments/${id}/admin-visibility`,
+        {
+          hidden: true
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      syncPerformanceAppointment(id, {
+        adminHidden: true
+      });
+
+      setDetailsData((previous) =>
+        previous.filter(
+          (record) => String(record._id) !== id
+        )
+      );
+
+      setAdminActionMessage(
+        "Appointment removed from Admin views."
+      );
+    } catch (error) {
+      setAdminActionMessage(
+        error.response?.data?.message ||
+        "Failed to remove appointment."
+      );
+    } finally {
+      setAdminActionId("");
+    }
+  };
+
 
   const fetchUserActivity = async () => {
     try {
@@ -1583,9 +1728,22 @@ const AdminPerformance = () => {
                           ? "presentationDetails"
                           : `${key}Details`;
 
+
+                      const allDetails =
+                        selectedData?.metrics?.results?.[detailsKey] || [];
+
+                      const appointmentDetails =
+                        key === "appointmentFixing" ||
+                        key === "appointmentVisiting";
+
                       setDetailsData(
-                        selectedData?.metrics?.results?.[detailsKey] || []
+                        appointmentDetails
+                          ? allDetails.filter((item) => !item.adminHidden)
+                          : allDetails
                       );
+
+                      setAdminActionMessage("");
+
 
                       setShowDetailsModal(true);
                     }
@@ -1932,6 +2090,12 @@ const AdminPerformance = () => {
             </div>
           </div>
 
+          {adminActionMessage && (
+            <p className="performance-admin-action-message">
+              {adminActionMessage}
+            </p>
+          )}
+
           {detailsData.length === 0 ? (
             <div className="performance-empty">No details found</div>
           ) : (
@@ -1978,7 +2142,68 @@ const AdminPerformance = () => {
                         <th>Services</th>
                       </>
                     )}
+
+                    {(isAppointmentFixing || isAppointmentVisiting) && (
+                      <>
+                        <td>
+                          <div className="performance-admin-response-box">
+                            <textarea
+                              value={item.adminResponse || ""}
+                              placeholder="Enter Admin response..."
+                              maxLength={2000}
+                              rows={3}
+                              disabled={
+                                adminActionId === String(item._id)
+                              }
+                              onChange={(event) =>
+                                updatePerformanceResponseDraft(
+                                  item._id,
+                                  event.target.value
+                                )
+                              }
+                            />
+
+                            <button
+                              type="button"
+                              className="performance-admin-save-btn"
+                              disabled={
+                                adminActionId === String(item._id)
+                              }
+                              onClick={() =>
+                                savePerformanceAdminResponse(item)
+                              }
+                            >
+                              Save Response
+                            </button>
+                          </div>
+                        </td>
+
+                        <td>
+                          <button
+                            type="button"
+                            className="performance-admin-remove-btn"
+                            disabled={
+                              adminActionId === String(item._id)
+                            }
+                            onClick={() =>
+                              removePerformanceAppointment(item)
+                            }
+                          >
+                            Remove
+                          </button>
+                        </td>
+                      </>
+                    )}
+
                   </tr>
+
+                  {(isAppointmentFixing || isAppointmentVisiting) && (
+                    <>
+                      <th>Admin Response</th>
+                      <th>Admin Action</th>
+                    </>
+                  )}
+
                 </thead>
 
                 <tbody>
