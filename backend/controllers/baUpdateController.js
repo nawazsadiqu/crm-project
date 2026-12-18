@@ -101,8 +101,8 @@ export const getBaUpdates = async (req, res) => {
     const lastReadAt = readDoc?.lastReadAt
       ? new Date(readDoc.lastReadAt)
       : new Date(
-          Date.now() - 24 * 60 * 60 * 1000
-        );
+        Date.now() - 24 * 60 * 60 * 1000
+      );
 
     const lastRecentUpdatesViewedAt =
       readDoc?.lastRecentUpdatesViewedAt
@@ -133,13 +133,13 @@ export const getBaUpdates = async (req, res) => {
       immediately after the form is submitted.
     */
     const forms = await FormDetail.find({
-  userId,
-  ...(req.user?.role === "telecaller"
-    ? { dealSource: "telecaller" }
-    : {})
-}).sort({
-  createdAt: -1
-});
+      userId,
+      ...(req.user?.role === "telecaller"
+        ? { dealSource: "telecaller" }
+        : {})
+    }).sort({
+      createdAt: -1
+    });
 
     const formIds = forms.map((form) => form._id);
 
@@ -196,13 +196,13 @@ export const getBaUpdates = async (req, res) => {
       }),
 
       req.user?.role === "telecaller"
-  ? Promise.resolve([])
-  : GmbQuery.find({
-      baName: employee?.name || "",
-      status: "not done"
-    }).sort({
-      createdAt: -1
-    })
+        ? Promise.resolve([])
+        : GmbQuery.find({
+          baName: employee?.name || "",
+          status: "not done"
+        }).sort({
+          createdAt: -1
+        })
     ]);
 
     const photoshootMap =
@@ -249,9 +249,8 @@ export const getBaUpdates = async (req, res) => {
         formId: form._id,
         businessName: form.businessName || "-",
         date: form.date || "",
-        location: `${form.city || ""} ${
-          form.area || ""
-        }`.trim(),
+        location: `${form.city || ""} ${form.area || ""
+          }`.trim(),
         serviceName,
         comment,
         updatedAt: updateDoc.updatedAt
@@ -357,111 +356,107 @@ export const getBaUpdates = async (req, res) => {
         only when a genuine update document changed.
       */
       const businessHasNewUpdate =
-  (
-    hasPhotoshootService &&
-    isUnread(photoshootUpdate)
-  ) ||
-  (
-    hasOptimizationService &&
-    isUnread(optimizationUpdate)
-  ) ||
-  (
-    hasContactNumberService &&
-    isUnread(contactUpdate)
-  ) ||
-  (
-    hasGmbProfileService &&
-    isUnread(gmbUpdate)
-  ) ||
-  (
-    hasPageHandlingService &&
-    isUnread(pageUpdate)
-  ) ||
-  (
-    hasSuspendedPageService &&
-    isUnread(suspendedUpdate)
-  ) ||
-  (
-    hasOtherService &&
-    isUnread(otherUpdate)
-  );
+        (
+          hasPhotoshootService &&
+          isUnread(photoshootUpdate)
+        ) ||
+        (
+          hasOptimizationService &&
+          isUnread(optimizationUpdate)
+        ) ||
+        (
+          hasContactNumberService &&
+          isUnread(contactUpdate)
+        ) ||
+        (
+          hasGmbProfileService &&
+          isUnread(gmbUpdate)
+        ) ||
+        (
+          hasPageHandlingService &&
+          isUnread(pageUpdate)
+        ) ||
+        (
+          hasSuspendedPageService &&
+          isUnread(suspendedUpdate)
+        ) ||
+        (
+          hasOtherService &&
+          isUnread(otherUpdate)
+        );
 
       if (hasPhotoshootService) {
-  pushRecentUpdate(
-    form,
-    "Photoshoot",
-    photoshootUpdate,
-    photoshootUpdate
-      ? `Shoot: ${
-          photoshootUpdate.status || "Pending"
-        }, Upload: ${
-          photoshootUpdate.uploadStatus || "pending"
-        }`
-      : ""
-  );
-}
-
-if (hasOptimizationService) {
-  pushRecentUpdate(
-    form,
-    "Optimization",
-    optimizationUpdate,
-    optimizationUpdate
-      ? `Status: ${
-          optimizationUpdate.weeklyUpdateStatus || "Pending"
-        }${
-          form.optimizationComment
-            ? `, Comment: ${form.optimizationComment}`
+        pushRecentUpdate(
+          form,
+          "Photoshoot",
+          photoshootUpdate,
+          photoshootUpdate
+            ? `Shoot: ${photoshootUpdate.status || "Pending"
+            }, Upload: ${photoshootUpdate.uploadStatus || "pending"
+            }`
             : ""
-        }`
-      : form.optimizationComment || ""
-  );
-}
+        );
+      }
 
-if (hasContactNumberService) {
-  pushRecentUpdate(
-    form,
-    "Contact Number",
-    contactUpdate,
-    contactUpdate?.comment || ""
-  );
-}
+      if (hasOptimizationService) {
+        pushRecentUpdate(
+          form,
+          "Optimization",
+          optimizationUpdate,
+          optimizationUpdate
+            ? `Status: ${optimizationUpdate.weeklyUpdateStatus || "Pending"
+            }${form.optimizationComment
+              ? `, Comment: ${form.optimizationComment}`
+              : ""
+            }`
+            : form.optimizationComment || ""
+        );
+      }
 
-if (hasGmbProfileService) {
-  pushRecentUpdate(
-    form,
-    "GMB Profile",
-    gmbUpdate,
-    gmbUpdate?.comment || ""
-  );
-}
+      if (hasContactNumberService) {
+        pushRecentUpdate(
+          form,
+          "Contact Number",
+          contactUpdate,
+          contactUpdate?.comment || ""
+        );
+      }
 
-if (hasPageHandlingService) {
-  pushRecentUpdate(
-    form,
-    "Page Handling",
-    pageUpdate,
-    pageUpdate?.comment || ""
-  );
-}
+      if (hasGmbProfileService) {
+        pushRecentUpdate(
+          form,
+          "GMB Profile",
+          gmbUpdate,
+          gmbUpdate?.comment || ""
+        );
+      }
 
-if (hasSuspendedPageService) {
-  pushRecentUpdate(
-    form,
-    "Suspended Page",
-    suspendedUpdate,
-    suspendedUpdate?.comment || ""
-  );
-}
+      if (hasPageHandlingService) {
+        pushRecentUpdate(
+          form,
+          "Page Handling",
+          pageUpdate,
+          pageUpdate?.comment || ""
+        );
+      }
 
-if (hasOtherService) {
-  pushRecentUpdate(
-    form,
-    "Other Services",
-    otherUpdate,
-    otherUpdate?.comment || ""
-  );
-}
+      if (hasSuspendedPageService) {
+        pushRecentUpdate(
+          form,
+          "Suspended Page",
+          suspendedUpdate,
+          suspendedUpdate?.comment || ""
+        );
+      }
+
+      if (hasOtherService) {
+        pushRecentUpdate(
+          form,
+          "Other Services",
+          otherUpdate,
+          otherUpdate?.comment || ""
+        );
+      }
 
       return {
         _id: form._id,
@@ -470,12 +465,11 @@ if (hasOtherService) {
 
         date: form.date || "",
 
-         visitedBaName:
-    form.baName || "",
+        visitedBaName:
+          form.baName || "",
 
-        location: `${form.city || ""} ${
-          form.area || ""
-        }`.trim(),
+        location: `${form.city || ""} ${form.area || ""
+          }`.trim(),
 
         /*
           Return every selected service.
@@ -486,135 +480,135 @@ if (hasOtherService) {
           businessHasNewUpdate,
 
         updates: {
-  photoshoot: hasPhotoshootService
-    ? {
-        status:
-          photoshootUpdate?.status ||
-          "Pending",
+          photoshoot: hasPhotoshootService
+            ? {
+              status:
+                photoshootUpdate?.status ||
+                "Pending",
 
-        uploadStatus:
-          photoshootUpdate?.uploadStatus ||
-          "pending",
+              uploadStatus:
+                photoshootUpdate?.uploadStatus ||
+                "pending",
 
-        isNewUpdate:
-          Boolean(photoshootUpdate) &&
-          isUnread(photoshootUpdate)
-      }
-    : null,
+              isNewUpdate:
+                Boolean(photoshootUpdate) &&
+                isUnread(photoshootUpdate)
+            }
+            : null,
 
-  optimization:
-    hasOptimizationService
-      ? {
-          comment:
-            form.optimizationComment ||
-            optimizationUpdate?.comment ||
-            "Pending",
+          optimization:
+            hasOptimizationService
+              ? {
+                comment:
+                  form.optimizationComment ||
+                  optimizationUpdate?.comment ||
+                  "Pending",
 
-          weeklyUpdateStatus:
-            optimizationUpdate?.weeklyUpdateStatus ||
-            "Pending",
+                weeklyUpdateStatus:
+                  optimizationUpdate?.weeklyUpdateStatus ||
+                  "Pending",
 
-          isNewUpdate:
-            Boolean(optimizationUpdate) &&
-            isUnread(optimizationUpdate)
+                isNewUpdate:
+                  Boolean(optimizationUpdate) &&
+                  isUnread(optimizationUpdate)
+              }
+              : null,
+
+          contactNumber:
+            hasContactNumberService
+              ? {
+                comment:
+                  contactUpdate?.comment ||
+                  "Pending",
+
+                escalationStatus:
+                  contactUpdate?.escalationStatus ||
+                  "not escalated",
+
+                isNewUpdate:
+                  Boolean(contactUpdate) &&
+                  isUnread(contactUpdate)
+              }
+              : null,
+
+          gmbProfile:
+            hasGmbProfileService
+              ? {
+                comment:
+                  gmbUpdate?.comment ||
+                  "Pending",
+
+                isNewUpdate:
+                  Boolean(gmbUpdate) &&
+                  isUnread(gmbUpdate)
+              }
+              : null,
+
+          pageHandling:
+            hasPageHandlingService
+              ? {
+                comment:
+                  pageUpdate?.comment ||
+                  "Pending",
+
+                isNewUpdate:
+                  Boolean(pageUpdate) &&
+                  isUnread(pageUpdate)
+              }
+              : null,
+
+          suspendedPage:
+            hasSuspendedPageService
+              ? {
+                comment:
+                  suspendedUpdate?.comment ||
+                  "Pending",
+
+                escalationStatus:
+                  suspendedUpdate?.escalationStatus ||
+                  "not escalated",
+
+                isNewUpdate:
+                  Boolean(suspendedUpdate) &&
+                  isUnread(suspendedUpdate)
+              }
+              : null,
+
+          otherServices:
+            hasOtherService
+              ? {
+                comment:
+                  otherUpdate?.comment ||
+                  "Pending",
+
+                isNewUpdate:
+                  Boolean(otherUpdate) &&
+                  isUnread(otherUpdate)
+              }
+              : null
         }
-      : null,
-
-  contactNumber:
-    hasContactNumberService
-      ? {
-          comment:
-            contactUpdate?.comment ||
-            "Pending",
-
-          escalationStatus:
-            contactUpdate?.escalationStatus ||
-            "not escalated",
-
-          isNewUpdate:
-            Boolean(contactUpdate) &&
-            isUnread(contactUpdate)
-        }
-      : null,
-
-  gmbProfile:
-    hasGmbProfileService
-      ? {
-          comment:
-            gmbUpdate?.comment ||
-            "Pending",
-
-          isNewUpdate:
-            Boolean(gmbUpdate) &&
-            isUnread(gmbUpdate)
-        }
-      : null,
-
-  pageHandling:
-    hasPageHandlingService
-      ? {
-          comment:
-            pageUpdate?.comment ||
-            "Pending",
-
-          isNewUpdate:
-            Boolean(pageUpdate) &&
-            isUnread(pageUpdate)
-        }
-      : null,
-
-  suspendedPage:
-    hasSuspendedPageService
-      ? {
-          comment:
-            suspendedUpdate?.comment ||
-            "Pending",
-
-          escalationStatus:
-            suspendedUpdate?.escalationStatus ||
-            "not escalated",
-
-          isNewUpdate:
-            Boolean(suspendedUpdate) &&
-            isUnread(suspendedUpdate)
-        }
-      : null,
-
-  otherServices:
-    hasOtherService
-      ? {
-          comment:
-            otherUpdate?.comment ||
-            "Pending",
-
-          isNewUpdate:
-            Boolean(otherUpdate) &&
-            isUnread(otherUpdate)
-        }
-      : null
-}
       };
     });
 
     recentUpdates.sort((a, b) => {
-  return (
-    new Date(b.updatedAt) -
-    new Date(a.updatedAt)
-  );
-});
+      return (
+        new Date(b.updatedAt) -
+        new Date(a.updatedAt)
+      );
+    });
 
-const recentUnreadCount = recentUpdates.filter(
-  (update) => {
-    if (!update?.updatedAt) {
-      return false;
-    }
+    const recentUnreadCount = recentUpdates.filter(
+      (update) => {
+        if (!update?.updatedAt) {
+          return false;
+        }
 
-    return (
-      new Date(update.updatedAt) >
-      lastRecentUpdatesViewedAt
-    );
-  }
-).length;
+        return (
+          new Date(update.updatedAt) >
+          lastRecentUpdatesViewedAt
+        );
+      }
+    ).length;
 
     res.status(200).json({
       businesses: result,
@@ -644,103 +638,103 @@ export const getBaUpdatesUnreadCount = async (
     const userId = req.user.id;
 
     const forms = await FormDetail.find({
-  userId,
-  ...(req.user?.role === "telecaller"
-    ? { dealSource: "telecaller" }
-    : {})
-}).select(
-  "_id googleServices otherServices googleServicesOther otherServicesOther"
-);
-
-const photoshootFormIds = forms
-  .filter((form) =>
-    formHasService(form, [
-      "photoshoot",
-      "photo shoot",
-      "photo shooting",
-      "photos"
-    ])
-  )
-  .map((form) => form._id);
-
-const optimizationFormIds = forms
-  .filter((form) =>
-    formHasService(form, [
-      "optimization",
-      "optimisation",
-      "gmb optimization",
-      "gmb optimisation",
-      "seo optimization",
-      "seo"
-    ])
-  )
-  .map((form) => form._id);
-
-const contactFormIds = forms
-  .filter((form) =>
-    formHasService(form, [
-      "contact number",
-      "contact number update",
-      "number update",
-      "phone number update"
-    ])
-  )
-  .map((form) => form._id);
-
-const gmbProfileFormIds = forms
-  .filter((form) =>
-    formHasService(form, [
-      "gmb profile",
-      "google business profile",
-      "business profile",
-      "gmb creation",
-      "gmb profile creation"
-    ])
-  )
-  .map((form) => form._id);
-
-const pageHandlingFormIds = forms
-  .filter((form) =>
-    formHasService(form, [
-      "page handling",
-      "gmb page handling"
-    ])
-  )
-  .map((form) => form._id);
-
-const suspendedPageFormIds = forms
-  .filter((form) =>
-    formHasService(form, [
-      "suspended page",
-      "page suspension",
-      "suspension",
-      "suspended profile"
-    ])
-  )
-  .map((form) => form._id);
-
-const otherServiceFormIds = forms
-  .filter((form) => {
-    return (
-      formHasService(form, [
-        "other service",
-        "other services",
-        "google other service",
-        "google other services"
-      ]) ||
-      Boolean(
-        String(
-          form.googleServicesOther || ""
-        ).trim()
-      ) ||
-      Boolean(
-        String(
-          form.otherServicesOther || ""
-        ).trim()
-      )
+      userId,
+      ...(req.user?.role === "telecaller"
+        ? { dealSource: "telecaller" }
+        : {})
+    }).select(
+      "_id googleServices otherServices googleServicesOther otherServicesOther"
     );
-  })
-  .map((form) => form._id);
+
+    const photoshootFormIds = forms
+      .filter((form) =>
+        formHasService(form, [
+          "photoshoot",
+          "photo shoot",
+          "photo shooting",
+          "photos"
+        ])
+      )
+      .map((form) => form._id);
+
+    const optimizationFormIds = forms
+      .filter((form) =>
+        formHasService(form, [
+          "optimization",
+          "optimisation",
+          "gmb optimization",
+          "gmb optimisation",
+          "seo optimization",
+          "seo"
+        ])
+      )
+      .map((form) => form._id);
+
+    const contactFormIds = forms
+      .filter((form) =>
+        formHasService(form, [
+          "contact number",
+          "contact number update",
+          "number update",
+          "phone number update"
+        ])
+      )
+      .map((form) => form._id);
+
+    const gmbProfileFormIds = forms
+      .filter((form) =>
+        formHasService(form, [
+          "gmb profile",
+          "google business profile",
+          "business profile",
+          "gmb creation",
+          "gmb profile creation"
+        ])
+      )
+      .map((form) => form._id);
+
+    const pageHandlingFormIds = forms
+      .filter((form) =>
+        formHasService(form, [
+          "page handling",
+          "gmb page handling"
+        ])
+      )
+      .map((form) => form._id);
+
+    const suspendedPageFormIds = forms
+      .filter((form) =>
+        formHasService(form, [
+          "suspended page",
+          "page suspension",
+          "suspension",
+          "suspended profile"
+        ])
+      )
+      .map((form) => form._id);
+
+    const otherServiceFormIds = forms
+      .filter((form) => {
+        return (
+          formHasService(form, [
+            "other service",
+            "other services",
+            "google other service",
+            "google other services"
+          ]) ||
+          Boolean(
+            String(
+              form.googleServicesOther || ""
+            ).trim()
+          ) ||
+          Boolean(
+            String(
+              form.otherServicesOther || ""
+            ).trim()
+          )
+        );
+      })
+      .map((form) => form._id);
 
     const readDoc =
       await BaUpdateRead.findOne({
@@ -758,69 +752,69 @@ const otherServiceFormIds = forms
       the unread count.
     */
     const counts = await Promise.all([
-  PhotoshootUpdate.countDocuments({
-    formId: {
-      $in: photoshootFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  }),
+      PhotoshootUpdate.countDocuments({
+        formId: {
+          $in: photoshootFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      }),
 
-  ContactNumberUpdate.countDocuments({
-    formId: {
-      $in: contactFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  }),
+      ContactNumberUpdate.countDocuments({
+        formId: {
+          $in: contactFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      }),
 
-  GmbProfileUpdate.countDocuments({
-    formId: {
-      $in: gmbProfileFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  }),
+      GmbProfileUpdate.countDocuments({
+        formId: {
+          $in: gmbProfileFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      }),
 
-  PageHandlingUpdate.countDocuments({
-    formId: {
-      $in: pageHandlingFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  }),
+      PageHandlingUpdate.countDocuments({
+        formId: {
+          $in: pageHandlingFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      }),
 
-  SuspendedPageUpdate.countDocuments({
-    formId: {
-      $in: suspendedPageFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  }),
+      SuspendedPageUpdate.countDocuments({
+        formId: {
+          $in: suspendedPageFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      }),
 
-  GoogleOtherServiceUpdate.countDocuments({
-    formId: {
-      $in: otherServiceFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  }),
+      GoogleOtherServiceUpdate.countDocuments({
+        formId: {
+          $in: otherServiceFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      }),
 
-  OptimizationUpdate.countDocuments({
-    formId: {
-      $in: optimizationFormIds
-    },
-    updatedAt: {
-      $gt: lastReadAt
-    }
-  })
-]);
+      OptimizationUpdate.countDocuments({
+        formId: {
+          $in: optimizationFormIds
+        },
+        updatedAt: {
+          $gt: lastReadAt
+        }
+      })
+    ]);
 
     const unreadCount = counts.reduce(
       (sum, count) =>

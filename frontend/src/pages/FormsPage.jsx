@@ -22,6 +22,12 @@ const OTHER_SERVICE_OPTIONS = [
   "Other Services"
 ];
 
+const isValidGoogleMapsPlaceLink = (value) => {
+  return /^https:\/\/www\.google\.com\/maps\/place\/[^/?#\s]+/i.test(
+    String(value || "").trim()
+  );
+};
+
 const FormsPage = () => {
 
   const location = useLocation();
@@ -433,6 +439,18 @@ const FormsPage = () => {
   const validateForm = () => {
     const newErrors = {};
 
+    // Validate Maps link only when creating a new form.
+    // Existing forms and additional payments remain unaffected.
+    if (
+      !editingId &&
+      formData.paymentType !== "additional" &&
+      formData.googleMapLink?.trim() &&
+      !isValidGoogleMapsPlaceLink(formData.googleMapLink)
+    ) {
+      newErrors.googleMapLink =
+        "Invalid Google Maps link. Use https://www.google.com/maps/place/...";
+    }
+
     const requiredFields = {
       email: "Email is required",
       revenue: "Revenue is required",
@@ -556,8 +574,19 @@ const FormsPage = () => {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
-      setMessage("Please fill all mandatory fields. Form is not saved.");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const errorMessages = [
+        ...new Set(Object.values(newErrors).filter(Boolean))
+      ];
+
+      setMessage(
+        `Form not saved. ${errorMessages.join(" | ")}`
+      );
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+
       return false;
     }
 
@@ -1361,7 +1390,7 @@ const FormsPage = () => {
                       name="googleMapLink"
                       value={formData.googleMapLink}
                       onChange={handleChange}
-                      placeholder="Enter Google Map link"
+                      placeholder="https://www.google.com/maps/place/..."
                     />
 
                     {errors.googleMapLink && (

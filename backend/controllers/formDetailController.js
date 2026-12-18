@@ -52,6 +52,13 @@ const getExactCaseInsensitiveRegex = (value = "") => {
   return new RegExp(`^${escapeRegex(value.trim())}$`, "i");
 };
 
+// Google Maps Place URL validation for new forms only.
+const isValidGoogleMapsPlaceLink = (value) => {
+  return /^https:\/\/www\.google\.com\/maps\/place\/[^/?#\s]+/i.test(
+    String(value || "").trim()
+  );
+};
+
 const mergeUnique = (...arrays) => {
   return [...new Set(arrays.flat().filter(Boolean))];
 };
@@ -819,6 +826,17 @@ export const saveFormDetail = async (req, res) => {
       otherServices,
       otherServicesOther
     } = req.body;
+
+    // Validate only newly created business forms.
+    // Additional payment submissions are exempt.
+    if (!parentFormId) {
+      if (!isValidGoogleMapsPlaceLink(googleMapLink)) {
+        return res.status(400).json({
+          message:
+            "Invalid Google Maps link. Please provide a valid https://www.google.com/maps/place/ link."
+        });
+      }
+    }
 
     if (!date || !businessName || revenue === undefined || revenue === "") {
       return res.status(400).json({

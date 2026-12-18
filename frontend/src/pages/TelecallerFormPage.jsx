@@ -38,6 +38,11 @@ const OTHER_SERVICE_OPTIONS = [
   "Other Services"
 ];
 
+const isValidGoogleMapsPlaceLink = (value) => {
+  return /^https:\/\/www\.google\.com\/maps\/place\/[^/?#\s]+/i.test(
+    String(value || "").trim()
+  );
+};
 
 const createEmptyFormData = () => ({
   sourcePresentationId: "",
@@ -1460,6 +1465,18 @@ const TelecallerFormPage = () => {
       const newErrors =
         {};
 
+      // Only enforce the Maps link format on new forms.
+      // Do not affect previously submitted forms or payments.
+      if (
+        !editingId &&
+        formData.paymentType !== "additional" &&
+        formData.googleMapLink?.trim() &&
+        !isValidGoogleMapsPlaceLink(formData.googleMapLink)
+      ) {
+        newErrors.googleMapLink =
+          "Invalid Google Maps link. Use https://www.google.com/maps/place/...";
+      }
+
 
       const requiredFields = {
 
@@ -1787,9 +1804,13 @@ const TelecallerFormPage = () => {
         0
       ) {
 
-        setMessage(
-          "Please fill all mandatory fields. Form is not saved."
-        );
+        const errorMessages = [
+  ...new Set(Object.values(newErrors).filter(Boolean))
+];
+
+setMessage(
+  `Form not saved. ${errorMessages.join(" | ")}`
+);
 
 
         document
@@ -3561,7 +3582,7 @@ const TelecallerFormPage = () => {
                       onChange={
                         handleChange
                       }
-                      placeholder="Enter Google Map link"
+                      placeholder="https://www.google.com/maps/place/..."
                     />
 
                     {errors.googleMapLink && (
