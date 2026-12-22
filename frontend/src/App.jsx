@@ -85,6 +85,7 @@ import TelecallerCallingDataPage from "./pages/TelecallerCallingDataPage";
 import AdminTelecallerAppointmentsPage from "./pages/AdminTelecallerAppointmentsPage";
 import BaTelecallerAppointmentsPage from "./pages/BaTelecallerAppointmentsPage";
 import TelecallerClosedDealsPage from "./pages/TelecallerClosedDealsPage";
+import TelecallerAssignBaPage from "./pages/TelecallerAssignBaPage";
 import TelecallerFormPage from "./pages/TelecallerFormPage";
 import TelecallerUpdatesPage from "./pages/TelecallerUpdatesPage";
 import TelecallerRemindersPage from "./pages/TelecallerRemindersPage";
@@ -199,6 +200,7 @@ function App() {
             <Route path="updates" element={<TelecallerUpdatesPage />} />
             <Route path="reminders" element={<TelecallerRemindersPage />} />
             <Route path="forms" element={<TelecallerFormPage />} />
+            <Route path="assign-ba" element={<TelecallerAssignBaPage />}/>
             <Route path="closed-deals" element={<TelecallerClosedDealsPage />} />
             <Route path="my-profile" element={<TelecallerProfilePage />} />
           </Route>

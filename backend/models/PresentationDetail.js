@@ -42,6 +42,12 @@ const presentationDetailSchema = new mongoose.Schema(
       default: null
     },
 
+    assignedByTelecallerId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null
+},
+
     assignedAt: {
       type: Date,
       default: null

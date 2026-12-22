@@ -1155,6 +1155,264 @@ export const setTelecallerAppointmentNoNeed = async (req, res) => {
   }
 };
 
+// =====================================================
+// TELECALLER: BA ASSIGNMENT HELPERS
+// =====================================================
+
+const getActiveBaEmployeeFilter = () => ({
+  $or: [
+    { status: "active" },
+    { status: "Active" },
+    { status: "" },
+    { status: { $exists: false } }
+  ]
+});
+
+const getTelecallerAssignmentFilter = (telecallerId) => ({
+  fixedByRole: "telecaller",
+
+  telecallerId,
+
+  status: "Appointment Fixed",
+
+  isAppointment: true,
+
+  adminNoNeed: {
+    $ne: true
+  },
+
+  isVisitedAppointment: {
+    $ne: true
+  },
+
+  isVisitedNotInterested: {
+    $ne: true
+  },
+
+  tcAppointmentStatus: {
+    $in: [
+      "",
+      "PENDING_ASSIGNMENT",
+      "ASSIGNED",
+      "NOT_VISITED"
+    ]
+  }
+});
+
+
+// =====================================================
+// TELECALLER: FETCH OWN APPOINTMENTS AND ACTIVE BAS
+// =====================================================
+
+export const getMyBaAssignments = async (req, res) => {
+  try {
+    const appointments = await PresentationDetail.find(
+      getTelecallerAssignmentFilter(req.user.id)
+    )
+      .select(
+        "businessName contact mapLink date appointmentDate " +
+        "appointmentTime assignedBaId assignmentStatus " +
+        "tcAppointmentStatus assignedAt updatedAt"
+      )
+      .populate(
+        "assignedBaId",
+        "name"
+      )
+      .sort({
+        appointmentDate: 1,
+        appointmentTime: 1,
+        createdAt: -1
+      })
+      .lean();
+
+    const employees = await EmployeeDetail.find(
+      getActiveBaEmployeeFilter()
+    )
+      .select("userId employeeId")
+      .lean();
+
+    const employeeMap = new Map(
+      employees
+        .filter((employee) => employee.userId)
+        .map((employee) => [
+          String(employee.userId),
+          employee.employeeId || ""
+        ])
+    );
+
+    const baUsers = await User.find({
+      _id: {
+        $in: Array.from(employeeMap.keys())
+      },
+      role: "ba"
+    })
+      .select("_id name employeeId")
+      .sort({ name: 1 })
+      .lean();
+
+    const activeBas = baUsers.map((ba) => ({
+      _id: ba._id,
+      name: ba.name,
+      employeeId:
+        employeeMap.get(String(ba._id)) ||
+        ba.employeeId ||
+        ""
+    }));
+
+    return res.status(200).json({
+      appointments,
+      baUsers: activeBas
+    });
+
+  } catch (error) {
+    console.error(
+      "getMyBaAssignments error:",
+      error
+    );
+
+    return res.status(500).json({
+      message:
+        "Failed to load appointments and BA list"
+    });
+  }
+};
+
+// =====================================================
+// TELECALLER: ASSIGN OR REASSIGN OWN APPOINTMENT
+// =====================================================
+
+export const assignMyAppointmentToBa = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      assignedBaId,
+      expectedUpdatedAt
+    } = req.body || {};
+
+    if (
+      typeof id !== "string" ||
+      !/^[a-f\d]{24}$/i.test(id)
+    ) {
+      return res.status(400).json({
+        message: "Invalid appointment ID"
+      });
+    }
+
+    if (
+      typeof assignedBaId !== "string" ||
+      !/^[a-f\d]{24}$/i.test(assignedBaId)
+    ) {
+      return res.status(400).json({
+        message: "Please select a valid BA"
+      });
+    }
+
+    if (
+      expectedUpdatedAt !== null &&
+      (
+        typeof expectedUpdatedAt !== "string" ||
+        Number.isNaN(Date.parse(expectedUpdatedAt))
+      )
+    ) {
+      return res.status(400).json({
+        message:
+          "Please refresh the appointment before assigning."
+      });
+    }
+
+    // Verify selected user is actually a BA.
+
+    const baUser = await User.findOne({
+      _id: assignedBaId,
+      role: "ba"
+    }).select("_id name");
+
+    if (!baUser) {
+      return res.status(400).json({
+        message: "Selected user is not a BA"
+      });
+    }
+
+    // Verify employee is active.
+
+    const activeEmployee = await EmployeeDetail.exists({
+      userId: baUser._id,
+      ...getActiveBaEmployeeFilter()
+    });
+
+    if (!activeEmployee) {
+      return res.status(400).json({
+        message: "Selected BA is inactive"
+      });
+    }
+
+    // Ownership, appointment status and current version
+    // are checked during the database update.
+
+    const updatedAppointment =
+      await PresentationDetail.findOneAndUpdate(
+        {
+          _id: id,
+
+          ...getTelecallerAssignmentFilter(
+            req.user.id
+          ),
+
+          updatedAt:
+            expectedUpdatedAt === null
+              ? null
+              : new Date(expectedUpdatedAt)
+        },
+        {
+          $set: {
+            assignedBaId: baUser._id,
+
+            assignedByTelecallerId:
+              req.user.id,
+
+            assignedByAdminId: null,
+
+            assignedAt: new Date(),
+
+            assignmentStatus: "ASSIGNED",
+
+            tcAppointmentStatus: "ASSIGNED",
+
+            presentationUpdatedAt: new Date()
+          }
+        },
+        {
+          new: true,
+          runValidators: true
+        }
+      );
+
+    if (!updatedAppointment) {
+      return res.status(409).json({
+        message:
+          "This appointment is unavailable, already updated, visited or no longer eligible. Please refresh."
+      });
+    }
+
+    return res.status(200).json({
+      message:
+        `Appointment assigned to ${baUser.name} successfully`
+    });
+
+  } catch (error) {
+    console.error(
+      "assignMyAppointmentToBa error:",
+      error
+    );
+
+    return res.status(500).json({
+      message:
+        "Failed to assign BA. Please try again."
+    });
+  }
+};
+
 export const assignTelecallerAppointmentToBa = async (req, res) => {
   try {
     const { id } = req.params;
@@ -1226,11 +1484,19 @@ export const assignTelecallerAppointmentToBa = async (req, res) => {
       await PresentationDetail.findOneAndUpdate(
         {
           _id: id,
+
           fixedByRole:
             "telecaller",
+
           status:
             "Appointment Fixed",
+
           isAppointment: true,
+
+          adminNoNeed: {
+            $ne: true
+          },
+
           tcAppointmentStatus: {
             $in: [
               "",
@@ -1246,6 +1512,9 @@ export const assignTelecallerAppointmentToBa = async (req, res) => {
 
           assignedByAdminId:
             req.user.id,
+
+          assignedByTelecallerId:
+            null,
 
           assignedAt:
             new Date(),

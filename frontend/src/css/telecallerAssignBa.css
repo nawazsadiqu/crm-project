@@ -1,0 +1,501 @@
+﻿.tc-ba-page {
+    width: 100%;
+}
+
+.tc-ba-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.tc-ba-header h2 {
+    margin: 0 0 6px;
+    font-size: 24px;
+}
+
+.tc-ba-header p {
+    margin: 0;
+    opacity: 0.72;
+}
+
+.tc-ba-refresh-btn,
+.tc-ba-assign-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.tc-ba-refresh-btn {
+    background: #f1f3f5;
+}
+
+.tc-ba-assign-btn {
+    background: #111827;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.tc-ba-assign-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.tc-ba-message {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #f4f6f8;
+}
+
+.tc-ba-summary-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.tc-ba-summary-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.tc-ba-summary-card span {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+.tc-ba-summary-card strong {
+    font-size: 26px;
+}
+
+.tc-ba-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+.tc-ba-table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+}
+
+.tc-ba-table th,
+.tc-ba-table td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: middle;
+}
+
+.tc-ba-table th {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #f8f9fa;
+}
+
+.tc-ba-business,
+.tc-ba-person,
+.tc-ba-appointment-time {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tc-ba-business small,
+.tc-ba-person small,
+.tc-ba-current-ba {
+    opacity: 0.65;
+    font-size: 12px;
+}
+
+.tc-ba-appointment-time span {
+    font-size: 13px;
+}
+
+.tc-ba-map-link {
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.tc-ba-category {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: #f3f4f6;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.tc-ba-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tc-ba-status.pending {
+    background: #fff4cc;
+}
+
+.tc-ba-status.assigned {
+    background: #dcfce7;
+}
+
+.tc-ba-current-ba {
+    display: block;
+    margin-top: 6px;
+}
+
+.tc-ba-ba-select {
+    min-width: 190px;
+    padding: 9px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.tc-ba-empty {
+    padding: 35px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+@media (max-width: 900px) {
+    .tc-ba-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .tc-ba-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* APPOINTMENT FILTER TOOLBAR */
+
+.tc-ba-filter-toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+.tc-ba-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 0 1 260px;
+    min-width: 200px;
+}
+
+.tc-ba-filter-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.tc-ba-filter-select,
+.tc-ba-filter-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.tc-ba-filter-select {
+    cursor: pointer;
+}
+
+.tc-ba-filter-select:focus,
+.tc-ba-filter-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.tc-ba-period-info {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #4b5563;
+}
+
+.tc-ba-filter-result {
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+@media (max-width: 600px) {
+    .tc-ba-filter-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px;
+        gap: 14px;
+    }
+
+    .tc-ba-filter-field {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .tc-ba-period-info {
+        min-height: auto;
+    }
+}
+
+
+/* NO NEED BUTTON */
+
+.tc-ba-no-need-btn {
+    margin-left: 8px;
+    padding: 10px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.tc-ba-no-need-btn:hover {
+    background: #fee2e2;
+}
+
+.tc-ba-no-need-btn:disabled,
+.tc-ba-restore-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* REMOVED BUSINESS LIST */
+
+.tc-ba-no-need-section {
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.tc-ba-no-need-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.tc-ba-no-need-heading h3 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    color: #111827;
+}
+
+.tc-ba-no-need-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.tc-ba-no-need-heading>span {
+    padding: 8px 14px;
+    background: #f3f4f6;
+    border-radius: 9px;
+    font-weight: 700;
+}
+
+.tc-ba-no-need-table {
+    min-width: 900px;
+}
+
+.tc-ba-restore-btn {
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tc-ba-restore-btn:hover {
+    background: #bbf7d0;
+}
+
+@media (max-width: 600px) {
+    .tc-ba-no-need-btn {
+        margin-left: 0;
+        margin-top: 8px;
+    }
+
+    .tc-ba-no-need-heading {
+        align-items: flex-start;
+    }
+}
+
+
+/* BUSINESS / CONTACT SEARCH */
+
+.tc-ba-search-field {
+    flex: 1 1 280px;
+    min-width: 240px;
+}
+
+.tc-ba-search-field .tc-ba-filter-input {
+    width: 100%;
+}
+
+.tc-ba-search-field .tc-ba-filter-input::placeholder {
+    color: #9ca3af;
+}
+
+@media (max-width: 600px) {
+    .tc-ba-search-field {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   TELECALLER BA ASSIGNMENT
+========================================== */
+
+.tc-ba-page {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.tc-ba-message.success {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tc-ba-message.error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tc-ba-refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.tc-ba-assign-btn {
+    transition: background 0.2s ease;
+}
+
+.tc-ba-assign-btn:hover:not(:disabled) {
+    background: #2563eb;
+}
+
+.tc-ba-ba-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.tc-ba-ba-select:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.tc-ba-map-link {
+    color: #2563eb;
+    white-space: nowrap;
+}
+
+.tc-ba-map-link:hover {
+    text-decoration: underline;
+}
+
+.tc-ba-status.pending {
+    color: #92400e;
+}
+
+.tc-ba-status.assigned {
+    color: #166534;
+}
+
+.tc-ba-current-ba {
+    display: block;
+    margin-top: 6px;
+    white-space: nowrap;
+    font-weight: 500;
+    color: #374151;
+    opacity: 1;
+}
+
+.tc-ba-summary-card:nth-child(2) strong {
+    color: #d97706;
+}
+
+.tc-ba-summary-card:nth-child(3) strong {
+    color: #16a34a;
+}
+
+.tc-ba-business {
+    min-width: 150px;
+}
+
+.tc-ba-appointment-time {
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .tc-ba-header h2 {
+        font-size: 21px;
+    }
+
+    .tc-ba-summary-card {
+        padding: 14px;
+    }
+
+    .tc-ba-summary-card strong {
+        font-size: 23px;
+    }
+
+    .tc-ba-table th,
+    .tc-ba-table td {
+        padding: 12px;
+    }
+}

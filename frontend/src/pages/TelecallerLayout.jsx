@@ -15,7 +15,8 @@ import {
     FiMenu,
     FiX,
     FiBell,
-    FiUser
+    FiUser,
+    FiUserCheck
 } from "react-icons/fi";
 import "../css/TelecallerLayout.css";
 import "../css/telecallerLayoutNotifications.css";
@@ -48,6 +49,7 @@ const TelecallerLayout = () => {
         { label: "TMC", path: "/telecaller/tmc", icon: <FiPhoneCall /> },
         { label: "Data Sheet", path: "/telecaller/data-sheet", icon: <FiDatabase /> },
         { label: "Forms", path: "/telecaller/forms", icon: <FiFileText /> },
+        { label: "Assign BA", path: "/telecaller/assign-ba", icon: <FiUserCheck /> },
         { label: "Closed Deals", path: "/telecaller/closed-deals", icon: <FiBriefcase /> },
         { label: "Updates", path: "/telecaller/updates", icon: <FiRefreshCw /> },
         { label: "Reminders", path: "/telecaller/reminders", icon: <FiBell /> },

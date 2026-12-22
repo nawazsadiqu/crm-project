@@ -36,6 +36,10 @@ import {
   markTelecallerAppointmentNotInterested,
   getTelecallerClosedDealsPendingForm,
 
+  // TELECALLER BA ASSIGNMENT
+  getMyBaAssignments,
+  assignMyAppointmentToBa,
+
   // NEW: Admin No Need / Restore
   setTelecallerAppointmentNoNeed
 
@@ -283,6 +287,28 @@ router.put(
   markTelecallerAppointmentNotInterested
 );
 
+// =============================================
+// TELECALLER: BA ASSIGNMENT
+// =============================================
+
+// Fetch own appointments and active BA list
+
+router.get(
+  "/telecaller-appointments/my-assignments",
+  protect,
+  authorizeRoles("telecaller"),
+  getMyBaAssignments
+);
+
+
+// Assign or reassign own appointment
+
+router.put(
+  "/telecaller-appointments/:id/my-assign-ba",
+  protect,
+  authorizeRoles("telecaller"),
+  assignMyAppointmentToBa
+);
 
 // =============================================
 // TELECALLER: FORM PENDING
